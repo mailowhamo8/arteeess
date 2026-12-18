@@ -83,7 +83,8 @@ function boxSelect(b,add){if(!b)return;if(!add)G.sel.units.clear();const x0=Math
 // Spread a group around the destination so the stacks don't sit on top of each other
 function moveSelected(x,y,city,append=false){const us=selUnits();if(!us.length)return;let fail=0;const k=us.length;
   const toLand=cellAt(x,y)>=0;let ld=0;
-  us.forEach((u,i)=>{const a=i*2.39996,r=k>1?Math.sqrt(i)*1.1:0;const ok=orderMove(u,x+Math.cos(a)*r,y+Math.sin(a)*r,false,append);if(!ok)fail++;else if(toLand&&u.cargo&&u.cargo.length){u.land=[x,y];ld++}});
+  const onCity=(()=>{const c=cityNear(x,y,.4*S);return c&&us.some(u=>atWar(u.owner,c.owner))})();
+  us.forEach((u,i)=>{const a=i*2.39996,r=k>1?Math.sqrt(i)*(onCity?Math.min(.5,2.4/Math.sqrt(k)):1.1):0;const ok=orderMove(u,x+Math.cos(a)*r,y+Math.sin(a)*r,false,append);if(!ok)fail++;else if(toLand&&u.cargo&&u.cargo.length){u.land=[x,y];ld++}});
   if(ld)feed('The fleet will land its troops on the nearest beach.','good',null,2500);
   const blk=us.filter(u=>u.blocked).length;us.forEach(u=>u.blocked=0);
   if(blk){const v=cellAt(x,y),o=v>=0?nat(G.provs[v].owner):null;feed(`That is ${o?esc(o.name):'foreign'} territory — moving ${blk>1?blk+' units':'the unit'} to the border. Declare war or get military access (alliance) to go further.`,'warn',null,5000)}

@@ -182,7 +182,12 @@ function captureStep(dd){const by=new Map();
     // the strongest attacker leads; allies taking turns keep the progress (it used to reset whenever the lead changed)
     const pw=new Map();for(const u of list)pw.set(u.owner,(pw.get(u.owner)||0)+u.n*(UNITS[u.t].eq||0)+1e-6);
     let lead=-1,lv=-1;for(const [o,v] of pw){const b=v*(c.cp&&c.cp.by===o?1.25:1);if(b>lv){lv=b;lead=o}}
-    let def=false;forNear(c.x,c.y,.5*S,e=>{if(!def&&!e.dead&&!UNITS[e.t].air&&(e.owner===c.owner||friendly(e.owner,c.owner))&&atWar(lead,e.owner))def=true});if(def)continue;
+    // defenders are enemy land troops within 0.5° (ships in the harbour and aircraft cannot hold a city)
+    let def=null,dd2=1e18;forNear(c.x,c.y,.5*S,e=>{if(e.dead||UNITS[e.t].air||UNITS[e.t].naval||e.sea||!(e.owner===c.owner||friendly(e.owner,c.owner))||!atWar(lead,e.owner))return;
+      const d=wrapD(e.x-c.x)**2+(e.y-c.y)**2;if(d<=(.5*S)**2&&d<dd2){dd2=d;def=e}});
+    // a defender standing just out of gun range would stall the siege forever: idle attackers close in on it
+    if(def){if(c.push!==G.day){c.push=G.day;for(const u of list){if(u.eng!=null||u.path.length||!vsOf(UNITS[u.t],ecls(def)))continue;
+        if(wrapD(def.x-u.x)**2+(def.y-u.y)**2>(UNITS[u.t].rng*S*.85)**2){const keep=u.tc;if(orderMove(u,def.x,def.y,true))orderMove(u,c.x+rr(-.8,.8),c.y+rr(-.8,.8),true,true);u.tc=keep}}}continue}
     if(!c.cp||!friendly(c.cp.by,lead))c.cp={by:lead,p:0};else c.cp.by=lead;
     const eq=list.reduce((s,u)=>s+(friendly(u.owner,lead)?u.n*(UNITS[u.t].eq||0):0),0);c.cp.eq=eq;
     c.cp.p+=capRate(c,eq)*dd;c.cp.t=G.t;G.capSet.add(c);if(c.cp.p>=1)capture(c,lead)}
