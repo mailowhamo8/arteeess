@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World Order</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="map"></canvas>
+
+<div id="top" class="panel hidden">
+  <span id="tFlag" data-act="me" class="clk"></span><div class="nm" id="tName" data-act="me"></div>
+  <div class="stat" data-tip="money"><b id="sMoney">-</b><span>Treasury</span></div>
+  <div class="stat" data-tip="money"><b id="sNet">-</b><span>Net / day</span></div>
+  <div class="stat" data-tip="mp"><b id="sMp">-</b><span>Manpower</span></div>
+  <div class="stat" data-tip="army"><b id="sDiv">-</b><span>Army</span></div>
+  <div class="stat" data-tip="stab"><b id="sStab">-</b><span>Stability</span></div>
+  <div class="stat" data-tip="we"><b id="sWe">-</b><span>War Exhaustion</span></div>
+  <div class="stat" data-tip="gov"><b id="sIdeo">-</b><span>Government</span></div>
+  <div class="sp"></div><div id="date"></div><div class="spd" id="spd"></div>
+</div>
+<div id="resbar" class="panel hidden"></div>
+
+<div id="right" class="hidden">
+  <button data-act="tab" data-t="econ">Economy</button>
+  <button data-act="tab" data-t="mil">Military</button>
+  <button data-act="tab" data-t="diplo">Nations</button>
+  <button data-act="tab" data-t="pol">Politics</button>
+  <button data-act="tab" data-t="fac">Factions</button>
+  <button data-act="tab" data-t="wars">Wars</button>
+  <button data-act="tab" data-t="log">Log</button>
+  <button data-act="tab" data-t="set">Settings</button>
+</div>
+
+<div id="left" class="panel hidden"></div>
+<div id="big" class="panel hidden"></div>
+<div id="army" class="panel hidden"></div>
+<div id="modes" class="panel hidden"></div><div id="wartray" class="hidden"></div><div id="alerts" class="hidden"></div><div id="peacebar" class="panel hidden"></div>
+<div id="feed"></div>
+<div id="modal" class="hidden"><div id="mbox" class="panel"></div></div>
+<div id="tip"></div>
+<div id="start" class="panel hidden"></div>
+<div id="loading"><h1>WORLD ORDER</h1><div class="mut">GRAND STRATEGY</div><div id="lbar"><i></i></div><div id="ltxt">Loading…</div></div>
+<input type="file" id="musicIn" accept="audio/*" multiple class="hidden">
+
+<!-- Load order matters: later files use names defined in earlier ones. -->
+<script src="js/util.js"></script><script src="js/icons.js"></script>
+<script src="js/data.js"></script>
+<script src="data/world.js"></script>
+<script src="js/state.js"></script>
+<script src="js/world.js"></script><script src="js/tiles.js"></script>
+<script src="js/units.js"></script>
+<script src="js/wars.js"></script>
+<script src="js/diplomacy.js"></script>
+<script src="js/economy.js"></script>
+<script src="js/events.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/tick.js"></script>
+<script src="js/render.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script><script src="js/warui.js"></script><script src="js/peace.js"></script><script src="js/alerts.js"></script><script src="js/trade.js"></script><script src="js/missiles.js"></script><script src="js/tension.js"></script>
+<script src="js/borders.js"></script><script src="js/flags.js"></script><script src="js/politics.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/start.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/save.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

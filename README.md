@@ -19,8 +19,8 @@ to `main`. Every push to `main` redeploys the playable page automatically
 
 ## Layout
 
-- `index.html` – entry point
-- `js/` – game code (`units.js`, `ai.js`, `render.js`, `input.js`, `ui.js`, `actions.js`, `data.js`,
-  `tiles.js`, `warui.js`, `peace.js`, `missiles.js`, `borders.js`, `politics.js`)
-- `data/world.js` – generated map data (built by `tools/build-data.ps1`)
-- `tools/` – `serve.ps1` (local server), `build-data.ps1` (map data builder)
+- `index.html` – entry point; loads `data/world.js` and the scripts in `js/` in order
+- `js/` – game code (units, AI, wars, peace, diplomacy, economy, politics, borders, missiles, rendering, UI, saves…)
+- `css/style.css` – styles
+- `data/world.js` – generated map data (built by `tools/build-data.ps1` + `tools/Prep.cs` from Natural Earth)
+- `tools/` – `serve.ps1` (local server on port 8765), map data builder
