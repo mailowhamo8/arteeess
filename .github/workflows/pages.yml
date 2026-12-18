@@ -1,0 +1,52 @@
+# Publishes the game to GitHub Pages on every push to main,
+# so it can be played in any browser at https://<owner>.github.io/<repo>/
+name: Deploy game to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the game files are present
+        id: check
+        run: |
+          if [ -f index.html ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "index.html not found yet: nothing to deploy."; echo "present=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Collect the site (game files only)
+        if: steps.check.outputs.present == 'true'
+        run: |
+          mkdir -p _site
+          rsync -a --exclude='.git' --exclude='.github' --exclude='_site' \
+            --exclude='tools' --exclude='*.md' --exclude='*.ps1' ./ _site/
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+        if: steps.check.outputs.present == 'true'
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.check.outputs.present == 'true'
+        with:
+          path: _site
+
+      - id: deployment
+        if: steps.check.outputs.present == 'true'
+        uses: actions/deploy-pages@v4

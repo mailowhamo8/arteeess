@@ -1,0 +1,12 @@
+# Saves are exported per device; keep them out of the repo
+*.wosave
+# Natural Earth source downloads used by tools/build-data.ps1 (large, rebuildable)
+tmp/
+temp/
+source-data/
+*.zip
+# OS / editor clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/

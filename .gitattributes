@@ -1,0 +1,10 @@
+# Keep line endings consistent between Windows and other devices
+* text=auto
+*.ps1 text eol=crlf
+*.js text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.geojson text eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
