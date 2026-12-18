@@ -23,7 +23,18 @@ function initGrid(g){Object.assign(NAV,{w:g.w,h:g.h,r:g.r,lon0:g.lon0,lat0:g.lat
   for(let q=0;q<g.h;q++)for(let c=0;c<g.w;c++){if(c>=NAV.c0&&c<NAV.c0+NAV.cn)continue;const v=a[q*g.w+c];if(v<0)continue;const t=q*g.w+wrapC(c);if(a[t]===-1)a[t]=v}
   // Shore cells (land touching water) let warships through narrow straits, canals and bays the coarse grid closes off
   const sh=new Uint8Array(a.length),w=g.w;for(let i=0;i<a.length;i++){if(a[i]<0)continue;const c=i%w;for(const d of [-1,1,-w,w,-w-1,-w+1,w-1,w+1]){const j=i+d;if(j<0||j>=a.length||Math.abs((j%w)-c)>1)continue;if(a[j]===-1){sh[i]=1;break}}}NAV.shore=sh;
-  const N=a.length;Object.assign(NAV,{p:a,gs:new Float32Array(N),stamp:new Uint32Array(N),from:new Int32Array(N),closed:new Uint32Array(N),sid:0})}
+  const N=a.length;Object.assign(NAV,{p:a,gs:new Float32Array(N),stamp:new Uint32Array(N),from:new Int32Array(N),closed:new Uint32Array(N),sid:0})
+  // Ships only sail on open water: bodies of water (with their shore cells) smaller than LAKE_MIN square degrees,
+  // such as lakes and river slivers inland, are closed to warships and do not make a city coastal
+  const big=new Uint8Array(N),comp=new Int32Array(N).fill(-1),h=g.h,min=LAKE_MIN*g.r*g.r;let cid=0;NAV.lakes=[];
+  // water joins water directly or across one shore cell (a strait the coarse grid closed); longer chains of shore do not
+  const nbr=(i,f)=>{const c=i%w,q=(i/w)|0;for(let dq=-1;dq<=1;dq++)for(let dc=-1;dc<=1;dc++){if(!dq&&!dc)continue;const qq=q+dq;if(qq<0||qq>=h)continue;let cc=c+dc;if(cc<0||cc>=w)continue;if(cc<NAV.c0||cc>=NAV.c0+NAV.cn)cc=wrapC(cc);f(qq*w+cc)}};
+  for(let i0=0;i0<N;i0++){if(comp[i0]>=0||a[i0]!==-1)continue;const st=[i0],cells=[];comp[i0]=cid;
+    const add=j=>{if(a[j]===-1&&comp[j]<0){comp[j]=cid;st.push(j)}};
+    while(st.length){const i=st.pop();cells.push(i);nbr(i,j=>{if(a[j]===-1)add(j);else if(sh[j])nbr(j,add)})}
+    if(cells.length>=min)for(const i of cells){big[i]=1;nbr(i,j=>{if(sh[j])big[j]=1})}else NAV.lakes.push(cells.length);cid++}
+  NAV.comp=comp;NAV.big=big}
+const LAKE_MIN=4;
 
 /* ---- City spatial hash (cities never move) ---- */
 const CH=new Map(),CHS=S;

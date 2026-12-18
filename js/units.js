@@ -22,10 +22,10 @@ function hpush(f,i){const H=HEAP;if(H.n>=H.f.length){const nf=new Float64Array(H
 function hpop(){const H=HEAP,top=H.i[0],f=H.f[--H.n],i=H.i[H.n];let k=0;
   for(;;){let c=2*k+1;if(c>=H.n)break;if(c+1<H.n&&H.f[c+1]<H.f[c])c++;if(H.f[c]>=f)break;H.f[k]=H.f[c];H.i[k]=H.i[c];k=c}H.f[k]=f;H.i[k]=i;return top}
 let SEAMODE=false;   // true while path-finding for a warship: only water cells are open
-let SEAIDX=-1;const enter=(o,v)=>SEAMODE?v===-1||NAV.shore[SEAIDX]===1:v===-1||(v>=0&&passO(o,G.provs[v].owner));
+let SEAIDX=-1;const enter=(o,v)=>SEAMODE?NAV.big[SEAIDX]===1:v===-1||(v>=0&&passO(o,G.provs[v].owner));
 // Nearest water point to (x,y) within r cells (warships spawn and aim there), or null
 function seaPointNear(x,y,r=8){const w=NAV.w,h=NAV.h,c0=GX(x),r0=GY(y);let best=null,bd=1e9;
-  for(let dr=-r;dr<=r;dr++)for(let dc=-r;dc<=r;dc++){const c=wrapC(c0+dc),q=r0+dr;if(q<0||q>=h||NAV.p[q*w+c]!==-1)continue;const d=dc*dc+dr*dr;if(d<bd){bd=d;best=[CX(c),CY(q)]}}return best}
+  for(let dr=-r;dr<=r;dr++)for(let dc=-r;dc<=r;dc++){const c=wrapC(c0+dc),q=r0+dr;if(q<0||q>=h||NAV.p[q*w+c]!==-1||!NAV.big[q*w+c])continue;const d=dc*dc+dr*dr;if(d<bd){bd=d;best=[CX(c),CY(q)]}}return best}
 // What kind of target a unit is right now (land units crossing water are 'trans'ports)
 const ecls=e=>{const E=UNITS[e.t];return e.sea&&!E.air&&!E.naval?'trans':E.cls};
 const vsOf=(U,c)=>U.vs[c]??(c==='trans'?(U.vs.soft||0)*.5:0);
@@ -125,7 +125,7 @@ function moveUnits(dd){
     while(v>0&&u.path.length){const [tx,ty]=u.path[0],dx=wrapD(tx-u.x),dy=ty-u.y,d=Math.hypot(dx,dy);if(Math.abs(dx)>.01)u.face=dx>0?1:-1;
       if(d<=v){u.x=tx;u.y=ty;u.path.shift();if(u.wps&&u.wps.length&&Math.abs(wrapD(u.wps[0][0]-tx))<.01&&Math.abs(u.wps[0][1]-ty)<.01)u.wps.shift();v-=d}else{u.x+=dx/d*v;u.y+=dy/d*v;v=0}}
     u.x=wrapX(u.x);
-    if(U.naval){const c=GX(u.x),r=GY(u.y),i=r*NAV.w+c;if(r<0||r>=NAV.h||(NAV.p[i]!==-1&&!NAV.shore[i])){u.x=ox;u.y=oy;const end=u.path[u.path.length-1];u.rpl=(u.rpl||0)+1;
+    if(U.naval){const c=GX(u.x),r=GY(u.y),i=r*NAV.w+c;if(r<0||r>=NAV.h||!NAV.big[i]){u.x=ox;u.y=oy;const end=u.path[u.path.length-1];u.rpl=(u.rpl||0)+1;
       const p=end&&u.rpl<=4&&findPath(u.owner,u.x,u.y,end[0],end[1],u.owner===G.player?900000:150000,true);u.path=p&&!(p.length===1&&u.rpl>2)?p:[]}else if(!u.path.length)u.rpl=0;u.sea=true}
     else if(!U.air){const pid=cellAt(u.x,u.y);if(pid>=0&&!passO(u.owner,G.provs[pid].owner)){u.x=ox;u.y=oy;const end=u.path[u.path.length-1];u.rpl=(u.rpl||0)+1;
       const p=end&&u.rpl<=4&&findPath(u.owner,u.x,u.y,end[0],end[1],u.owner===G.player?400000:60000);u.path=p&&!(p.length===1&&u.rpl>2)?p:[]}else if(!u.path.length)u.rpl=0;
@@ -243,3 +243,8 @@ function splitUnit(u){const U=UNITS[u.t];if(u.n/2<U.B*MIN_SPLIT-1e-6)return null
 // After a peace, units left on land they may not enter are sent home
 function expelUnits(){for(const u of G.units){if(u.dead||UNITS[u.t].air)continue;const v=cellAt(u.x,u.y);if(v<0||passO(u.owner,G.provs[v].owner))continue;
   u.path=[];u.auto=false;u.tc=-1;const n=nat(u.owner);let c=G.cities[n.capital];if(!c||c.owner!==u.owner)c=G.cities.find(x=>x.owner===u.owner);if(c){u.x=c.x+rr(-1,1);u.y=c.y+rr(-1,1)}else killUnit(u)}pruneUnits()}
+// Warships caught on a lake or river sliver (older saves, or ones built before lakes were closed) move out to open sea,
+// or back to one of their nation's ports; with neither nearby they are scrapped
+function strandedShips(){for(const u of G.units){if(u.dead||!UNITS[u.t].naval)continue;const i=GY(u.y)*NAV.w+GX(u.x);if(NAV.big[i])continue;
+  let sp=seaPointNear(u.x,u.y,16);if(!sp){const c=G.cities.find(c=>c.owner===u.owner&&c.coast&&c.b.port);if(c)sp=seaPointNear(c.x,c.y,4)}
+  if(sp){u.x=sp[0];u.y=sp[1];u.path=[];u.eng=null}else{if(u.owner===G.player)feed(`Our ${UNITS[u.t].n.toLowerCase()} stranded inland were scrapped.`,'war',null,3000);killUnit(u)}}pruneUnits()}
