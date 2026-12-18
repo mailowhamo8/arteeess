@@ -70,7 +70,7 @@ function makeNation(o){
     ai:{agg:.2,caution:.5},rebel:!!o.rebel,host:o.host??-1,lastElection:0,lab:null,atWar:false,econ:0,econBase:Math.pow(Math.max(o.gdp||5,5),0.7)+150,sancPen:0,oilShort:false,oilUse:0,fert:false,
     lastWarEnd:-9999,puppetSince:0,cd:{},gifts:{},threat:-1,spent:0,spentLast:0,stabF:[]};
   for(const k of IK)n.support[k]=k===n.ideo?55:rr(3,15);
-  G.nations.push(n);return n;
+  G.nations.push(n);if(G.op)growOp(G.nations.length);return n;
 }
 const B0=()=>Object.fromEntries(Object.keys(BLD).map(k=>[k,0]));
 function initWorld(){
@@ -142,6 +142,15 @@ function initOpinions(){
   for(const r of RIVALS.split(' ')){const [a,b,v]=r.split('-');add(iso.get(a),iso.get(b),-v)}
   for(let i=0;i<G.ob.length;i++){G.ob[i]=clamp(G.ob[i],-100,100);G.op[i]=G.ob[i]}
 }
+/* Opinions live in a cap x cap table (cap = nations at the start + 90 spare rows). Puppets, releases and rebels add
+   nations, so the table grows when it runs out; a nation created past the end (older saves) had no row of its own,
+   which made its opinions NaN: it gets fresh opinions here. */
+function seedOp(a,b){const A=nat(a),B=nat(b);if(A.overlord===b)return 40;if(B.overlord===a)return 30;if(A.allies.has(b))return 40;return A.ideo===B.ideo?10:0}
+function growOp(need){const old=G.cap;if(need<=old&&G.op.length>=old*old)return;const cap=need+90,o2=new Float32Array(cap*cap),b2=new Float32Array(cap*cap);
+  for(let a=0;a<old;a++)for(let b=0;b<old;b++){const i=a*old+b,v=G.op[i],w=G.ob[i];o2[a*cap+b]=v===v?v:0;b2[a*cap+b]=w===w?w:0}
+  G.op=o2;G.ob=b2;G.cap=cap;
+  for(const n of G.nations){if(n.id<old)continue;for(const m of G.nations){if(m===n)continue;
+    const v=seedOp(n.id,m.id),w=seedOp(m.id,n.id);o2[n.id*cap+m.id]=b2[n.id*cap+m.id]=v;o2[m.id*cap+n.id]=b2[m.id*cap+n.id]=w}}}
 function registerNation(n){const cap=G.cap;for(const m of G.nations){if(m===n)continue;const v=(m.ideo===n.ideo?10:0)+rr(-5,5);G.ob[m.id*cap+n.id]=G.op[m.id*cap+n.id]=v;G.ob[n.id*cap+m.id]=G.op[n.id*cap+m.id]=v}}
 // Neighbours, border provinces (n.border: nation -> Set of the main city id of each of our border provinces) and map labels
 function recomputeBorders(){
