@@ -57,14 +57,20 @@ function mapClick(e){if(G.peaceSel){const [bx,by]=toBase(e.clientX,e.clientY);pe
   if(G.targetMode){const m=G.targetMode;G.targetMode=null;if(c&&m==='nuke')launchNuke(nat(G.player),c);else if(m==='move')moveSelected(c?c.x:bx,c?c.y:by,c);return}
   if(!c){if(!e.shiftKey){G.sel.units.clear();renderUnitBar();closeLeft()}return}
   if(!G.started){startSelect(c.owner);return}
-  if(e.shiftKey){toggleCitySel(c);sfx('click');return}
+  if(e.shiftKey){const H=G.clickHist||(G.clickHist=[]);H.push({t:performance.now(),sel:new Set(G.sel.cities),mode:G.leftMode,city:G.sel.city});if(H.length>2)H.shift();toggleCitySel(c);sfx('click');return}
   if(G.sel.units.size&&!e.ctrlKey){G.sel.units.clear();renderUnitBar()}
   openCity(c);sfx('click')}
-// Shift+double-click a province: add every city in it (held by the same nation as the clicked city) to the city selection
+// Shift+double-click a province: add every city in it (held by the same nation as the clicked city) to the city selection,
+// or take them all out again if they are all selected already
 function provinceCitySel(e){const [bx,by]=toBase(e.clientX,e.clientY),c=cityAt(bx,by);if(!c)return;const p=G.provs[c.prov];if(!p)return;
+  // undo the two Shift+clicks that made up this double-click, so the toggle starts from the selection before them
+  const H=G.clickHist||[];if(H.length===2&&performance.now()-H[0].t<800){const h=H[0];G.sel.cities=new Set(h.sel);G.leftMode=h.mode;G.sel.city=h.city}G.clickHist=[];
   const s=G.sel.cities;if(G.leftMode!=='city'&&G.leftMode!=='multi')s.clear();
-  for(const id of p.cities)if(G.cities[id].owner===c.owner)s.add(id);
+  // a second Shift+double-click on a province whose cities are all selected deselects them again
+  const ids=p.cities.filter(id=>G.cities[id].owner===c.owner),all=ids.every(id=>s.has(id));
+  for(const id of ids)all?s.delete(id):s.add(id);
   G.sel.nation=null;if(G.sel.units.size){G.sel.units.clear();renderUnitBar()}
+  if(!s.size){closeLeft();G.mapDirty=true;sfx('click');return}
   if(s.size>=2){G.leftMode='multi';G.sel.city=null}else{G.leftMode='city';G.sel.city=[...s][0]}renderLeft();G.mapDirty=true;sfx('click')}
 // Ctrl+drag: select every city of yours inside the box (Ctrl+Shift+drag adds to the current selection)
 function cityBoxSelect(b,add){if(!b)return;const x0=Math.min(b.x0,b.x1),x1=Math.max(b.x0,b.x1),y0=Math.min(b.y0,b.y1),y1=Math.max(b.y0,b.y1);
