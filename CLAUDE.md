@@ -4,6 +4,11 @@ Browser RTS modelled on Rise of Nations. Plain HTML/JS, no build step: `index.ht
 and the scripts in `js/`. Deployed to GitHub Pages from `main` by `.github/workflows/pages.yml`.
 Push changes straight to `main` (no pull requests) unless the owner says otherwise.
 
+The owner also plays it as a private Claude artifact (slug `409fc178-469c-47d5-b6bb-c5a438de6900`,
+https://claude.ai/artifact/8yqu3MSAHAp42CvddaA3FM). After changing game files, republish the changed files to it
+with publish_files (index.html, css/, data/, js/ at the same paths). Inside that page, remote images (flags) and
+file downloads (save export) are blocked by the sandbox.
+
 ## Owner's standing rules (do not undo these)
 
 - Province outlines show only when the player is selecting provinces; otherwise draw full country borders only.
