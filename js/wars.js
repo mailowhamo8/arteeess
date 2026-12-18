@@ -15,7 +15,8 @@ function declareWar(a,b,goal){
     const strongD=n.overlord===b||B.overlord===i||(B.faction>=0&&n.faction===B.faction)||(B.overlord>=0&&n.overlord===B.overlord);
     if(strongD){if(i===G.player&&!(B.overlord===i||n.overlord===b))askPlayer.push(['def',`${esc(A.name)} attacked your faction member ${esc(B.name)}. Join the war?`]);else w.def.push(i);continue}
     if(B.allies.has(i)){if(i===G.player)askPlayer.push(['def',`${esc(A.name)} declared war on your ally ${esc(B.name)}. Honor the alliance?`]);else if(op(i,b)>30&&rnd()<.75)w.def.push(i);continue}
-    if(n.overlord===a)w.att.push(i);
+    // the player's puppets are not dragged into the player's own offensives: the player calls them in (they always accept)
+    if(n.overlord===a){if(a!==G.player)w.att.push(i)}
     else if(A.faction>=0&&n.faction===A.faction&&op(i,b)<-10){if(i===G.player)askPlayer.push(['att',`Your faction member ${esc(A.name)} attacked ${esc(B.name)}. Join the offensive?`]);else if(rnd()<.5)w.att.push(i)}}
   A.stability-=A.ideo==='dem'?8:3;B.stability+=4;addOp(b,a,-50,-15);
   for(const m of G.nations)if(m.alive&&m.id!==a)addOp(m.id,a,B.ideo==='dem'&&m.ideo==='dem'?-15:-5);

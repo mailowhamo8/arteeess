@@ -75,6 +75,7 @@ function act(a,d){const id=d.id!=null?+d.id:null,Pn=nat(G.player);sfx('click');
   case'psforce':peaceSend(true);break;
   case'pscancel':endPeaceSel();break;
   case'wardlg':warDialog(id);break;
+  case'callpup':{const w=G.wars.find(w=>w.id===id);if(w){const s=sideOf(w,G.player);for(const n of joinCandidates(w,s))if(n.overlord===G.player)askJoinWar(n.id,w,s);warDialog(id)}break}
   case'calljoin':{const w=G.wars.find(w=>w.id===id);if(w){askJoinWar(+d.v,w,sideOf(w,G.player));warDialog(id)}break}
   case'concede':{const w=G.wars.find(w=>w.id===id);if(w)concede(w,d.v);break}
   case'peacesend':{const w=G.peaceW,s=sideOf(w,G.player),other=s==='att'?w.ld:w.la,t=peaceTerms();closeModal();if(aiAcceptPeace(other,w,t))endWar(w,s,t.type,t.treasury,t.tidy);else{feed(`${esc(nat(other).name)} rejected our peace terms.`,'warn');w.lastPeace=G.day}break}

@@ -23,6 +23,8 @@ up to date unless the owner asks.
 - A nation ceases to exist once all its land is formally annexed (peace deal, Border Fix, release, etc.): its trades,
   sanctions (both ways), alliances, faction, puppets, tensions and nukes are wiped, but its cores remain so it can be
   released/returned. A nation that is only occupied during a war still exists until peace is signed.
+- The player's puppets do not auto-join wars the player declares; the player calls them in (Call to arms, they always
+  accept, no cooldown). They still auto-defend the player. AI overlords still bring their puppets.
 - Nukes: no radiation/fallout effect; use a destruction meter on cities. Missiles look like regular units with a nuke icon.
 - UI uses drawn SVG icons (no emoji) and square corners, except city dots.
 
