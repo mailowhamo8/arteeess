@@ -37,7 +37,7 @@ async function slotData(name){const r=await sreq('readonly',st=>st.get(name));re
 async function slotBytes(name){const r=await sreq('readonly',st=>st.get(name));return r?r.data:null}
 async function deleteSlot(name){await sreq('readwrite',st=>st.delete(name))}
 let migrated=false;
-async function migrateOld(){if(migrated)return;migrated=true;const raw=localStorage.getItem(SKEY);if(!raw)return;
+async function migrateOld(){if(migrated)return;migrated=true;let raw;try{raw=localStorage.getItem(SKEY)}catch(e){return}if(!raw)return;
   try{const s=JSON.parse(raw),n=s.nations[s.player],data=await gz(raw);
     await sreq('readwrite',st=>st.put({name:'Old save',auto:false,data,meta:{nation:n?n.name:'?',pid:s.player,date:'day '+s.day,day:s.day,real:Date.now(),size:data.length}}));localStorage.removeItem(SKEY)}catch(e){}}
 
@@ -55,7 +55,7 @@ function importSave(){const inp=document.createElement('input');inp.type='file';
 
 /* ---- autosave ---- */
 const AUTOS={0:'Off',30:'Every month',91:'Every 3 months',365:'Every year'};
-const autoEvery=()=>+(localStorage.getItem('wo_autosave')??30);
+const autoEvery=()=>{try{return +(localStorage.getItem('wo_autosave')??30)}catch(e){return 30}};
 let autoN=0,autoBusy=false;
 function autoSaveTick(){const k=autoEvery();if(!k||!G.started||autoBusy||G.day<=0||G.day%k)return;autoBusy=true;
   const name=`Autosave ${(autoN++%3)+1}`;saveSlot(name,true).then(()=>feed(`Autosaved (${esc(name)}).`,'good',null,1500)).catch(e=>feed('Autosave failed: '+esc(e.message),'war')).finally(()=>autoBusy=false)}
@@ -75,7 +75,7 @@ async function renderSaves(){const el=$('#svlist');if(!el)return;let ls;try{ls=a
     <button data-act="svload" data-v="${k}">Load</button><button data-act="svexport" data-v="${k}" data-tip="Download as a .wosave file">Export</button><button data-act="svdel" data-v="${k}">${delArm===s.name?'Confirm':'Delete'}</button></div>`}).join('')}
 function saveAct(a,d){
   if(a==='svsave')return saveGame($('#svname')?.value);
-  if(a==='svauto'){localStorage.setItem('wo_autosave',d.v);savesDialog();return}
+  if(a==='svauto'){try{localStorage.setItem('wo_autosave',d.v)}catch(e){}savesDialog();return}
   if(a==='svload')return loadSlot(d.v);
   if(a==='svexport')return exportSlot(d.v);
   if(a==='svimport')return importSave();
