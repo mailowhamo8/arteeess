@@ -57,6 +57,7 @@ function act(a,d){const id=d.id!=null?+d.id:null,Pn=nat(G.player);sfx('click');
   case'ftoggle':{const f=G.factions[Pn.faction];if(f&&f.leader===G.player)f.closed=!f.closed;renderBig();break}
   case'fdisband':{const f=G.factions[Pn.faction];if(f&&f.leader===G.player)disbandFaction(f,'dissolved by its leader');renderBig();break}
   case'tradedlg':tradeDialog(id);break;case'bfix':borderFixDialog(id);break;case'reldlg':releaseDialog(id,releasables(G.player).get(id)||[]);break;case'relgrp':{const g=G.relG&&G.relG[id];if(g)releaseDialog(g[0]===G.player?-1:g[0],g[1]);break}case'relpup':case'relideo':case'relgo':relAct(a,d);break;case'flagdlg':case'namedlg':case'flagset':case'nameset':identityAct(a,d);break;case'bft':case'bfpay':case'bfgo':bfAct(a,d);break;
+  case'lsdlg':saleDialog(G.saleSel||[]);break;case'lspick':case'lsprice':case'lsgo':lsAct(a,d);break;
   case'tdset':tdSet(d.t,d.v);break;case'tdsend':tdSend();break;
   case'canceldeal':cancelDeal(id);renderBig();break;
   case'sanction':toggleSanction(G.player,id);renderLeft();break;

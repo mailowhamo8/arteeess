@@ -80,7 +80,7 @@ function cityHTML(c){const o=nat(c.owner),Pn=nat(G.player),mine=c.owner===G.play
   if(c.dmg){const d=Math.round(c.dmg),hot=G.day-(c.dmgT??-9)<=3;h+=`<div class="card ${d>40?'warnc':''}"><div class="t"><b class="${d>40?'r':''}">DESTRUCTION ${d}%</b><small>−${Math.round(d*.8)}% income${d>20?' · no growth':''} · ${hot?'<span class="r">under bombardment</span>':`rebuilding ~${Math.ceil(d/(.25+.05*c.b.civ))} days`}</small>${bar(d,`hsl(${Math.round(110-1.1*d)},85%,48%)`)}</div></div>`}
   if(G.day-(c.blk??-9)<=1)h+=`<div class="card warnc"><div class="t"><b class="r">BLOCKADED</b><small>Enemy warships offshore: −40% income</small></div></div>`;
   if(c.occ)h+=`<div class="card"><div class="t"><b class="r">Occupied</b><small>Taken from ${esc(nat(c.occ.from).name)} — settled by the peace treaty</small></div>${fb(nat(c.occ.from))}</div>`;
-  if(mine)h+=prodMenu([c]);
+  if(mine)h+=prodMenu([c]);if(mine)h+=saleHTML([c.id]);
   // Province
   h+=`<div class="sec">Province — ${esc(p.name)}</div><div class="card"><div class="t"><small>Owner</small>${fb(po,true)}</div><div class="t"><small>Core</small>${fb(nat(p.core),true)}</div></div>`+provReleaseHTML(p,c);
   if(p.occ)h+=`<div class="mut">Occupied from ${esc(nat(p.occ.from).name)}. Keep it in the peace deal (annex) or it goes back.</div>`;
@@ -121,7 +121,7 @@ function multiHTML(){const Pn=nat(G.player),cs=[...G.sel.cities].map(id=>G.citie
   let h=`<div class="ph"><div><h2>${cs.length} territories selected</h2><div class="sub">${mine.length} yours · Shift+click to add or remove</div></div><button class="x" data-act="closeleft">X</button></div><div class="pb">`;
   if(mine.length){
     h+=prodMenu(mine);
-    h+=`<div class="btns" style="margin-top:8px">${btn('Select my units in these territories','','selcities',0)}</div>`;const rg=relGroupsHTML(tileExpand(mine));if(rg)h+=`<div class="sec">Release</div>${rg}`}
+    h+=`<div class="btns" style="margin-top:8px">${btn('Select my units in these territories','','selcities',0)}</div>`;const rg=relGroupsHTML(tileExpand(mine));if(rg)h+=`<div class="sec">Release</div>${rg}`;const sh=saleHTML(mine.map(c=>c.id));if(sh)h+=`<div class="sec">Sell or give away</div>${sh}`}
   h+=`<div class="sec">Selected territories</div>`;
   h+=cs.map(c=>`<div class="crow" data-act="city" data-id="${c.id}">${cityIcon(c)}${fb(nat(c.owner))}<span class="cn">${esc(c.name)} <small class="mut">${esc(G.provs[c.prov].name)}</small></span>${btn('×','','unselcity',c.id)}</div>`).join('');
   return h+'</div>'}
