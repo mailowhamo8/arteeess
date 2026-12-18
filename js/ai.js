@@ -175,7 +175,7 @@ function aiInvade(n,my){let I=n.inv;
   s.path=[];let room=shipCap(s)-cargoSlots(s);const go=[];for(const u of idle.sort((a,b)=>((a.x-s.x)**2+(a.y-s.y)**2)-((b.x-s.x)**2+(b.y-s.y)**2))){if(room<=0)break;go.push(u);room-=uB(u)*slotsPer(u.t)}
   if(orderBoard(go,s))n.inv={ship:s.id,ph:'board',t0:G.day}}
 function aiArmies(n){const my=G.units.filter(u=>!u.dead&&u.owner===n.id);if(!my.length)return;
-  if(n.atWar){const front=my.filter(u=>UNITS[u.t].cap);
+  if(n.atWar){n.armyWar=true;const front=my.filter(u=>UNITS[u.t].cap);
     for(const u of my){const U=UNITS[u.t];
       if(U.cap){if(u.board!=null||u.landT&&G.t<u.landT)continue;if(uB(u)>=.2)u.auto=true;u.idleD=!u.path.length&&u.tc<0&&u.eng==null&&!u.sea?(u.idleD||0)+1:0;continue}
       if(U.naval){if(u.path.length||u.eng!=null||(n.inv&&n.inv.ship===u.id)||u.cargo&&u.cargo.length)continue;aiFleet(n,u);continue}
@@ -188,8 +188,9 @@ function aiArmies(n){const my=G.units.filter(u=>!u.dead&&u.owner===n.id);if(!my.
       let best=null,bd=1e18;for(const f of front){const d=(f.x-u.x)**2+(f.y-u.y)**2;if(d<bd){bd=d;best=f}}
       if(best&&bd>(.5*S)**2)orderMove(u,best.x+rr(-2,2),best.y+rr(-2,2),true)}
     aiInvade(n,my)}
-  else{n.inv=null;for(const u of my){if(u.auto){u.auto=false;u.tc=-1}if(u.board!=null)u.board=null;if(u.cargo&&u.cargo.length&&!u.path.length&&!u.land)unloadShip(u)}const land=my.filter(u=>!UNITS[u.t].naval);
-    if((G.day+n.id)%20)return;
+  else{// peace: troops still marching on the old enemy are called back and spread over home cities straight away
+    const recall=n.armyWar;n.inv=null;for(const u of my){if(u.auto||u.tc>=0){if(u.tc>=0||recall)u.path=[];u.auto=false;u.tc=-1;u.capC=null}if(recall&&UNITS[u.t].air)u.path=[];if(u.board!=null)u.board=null;if(u.cargo&&u.cargo.length&&!u.path.length&&!u.land)unloadShip(u)}const land=my.filter(u=>!UNITS[u.t].naval);
+    n.armyWar=false;if(!recall&&(G.day+n.id)%20)return;
     const tg=[];for(const [t,set] of n.border)if(n.just[t]||op(n.id,t)<-25||t===n.threat)tg.push(...set);
     let k=0;for(const u of land){if(u.path.length)continue;const cid=k===0||!tg.length?n.capital:tg[k%tg.length];k++;const c=G.cities[cid];if(!c||c.owner!==n.id)continue;
       if((c.x-u.x)**2+(c.y-u.y)**2<(.6*S)**2)continue;orderMove(u,c.x+rr(-2,2),c.y+rr(-2,2),true)}}}

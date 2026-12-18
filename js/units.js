@@ -148,7 +148,7 @@ function combat(dd){const dmg=new Map(),dmgBy=new Map();let pb=false;
     dmg.set(best,(dmg.get(best)||0)+a);dmgBy.set(best,u.owner);
     // bombers, artillery and big-gun warships fighting at a city also wreck the city itself
     const bk=BOMBARD[u.t];if(bk){const c=cityNear(best.x,best.y,.45*S);if(c&&atWar(u.owner,c.owner)){cityDamage(c,bk*uB(u)*dd);if(U.air)flak(u,c,dmg,dmgBy)}}u.xp=Math.min(1,u.xp+dd*.004)}
-  for(const [e,a] of dmg){if(e.dead)continue;const E=UNITS[e.t];const loss=Math.min(uB(e)*.5,a*K_DMG*dd/(E.hp*defMul(e)));
+  for(const [e,a] of dmg){if(e.dead)continue;e.hitT=G.t;const E=UNITS[e.t];const loss=Math.min(uB(e)*.5,a*K_DMG*dd/(E.hp*defMul(e)));
     const fr=loss/Math.max(uB(e),1e-9);let men=loss*E.mp;e.n-=loss*E.B;casualties(nat(e.owner),loss*E.mp);if(e.cargo)for(const c of e.cargo){men+=unitMen(c)*fr;casualties(nat(c.owner),unitMen(c)*fr);c.n*=1-fr}
     const cw=warBetween(e.owner,dmgBy.get(e));if(cw){cw.cas=cw.cas||{};cw.cas[e.owner]=(cw.cas[e.owner]||0)+men}
     if(e.n<E.B*.02){killUnit(e);const shot=E.air&&e.flak===G.day;if(e.owner===G.player)feed(shot?`Our bombers were shot down by anti-air fire.`:`Our ${UNITS[e.t].n.toLowerCase()} were destroyed.`,'war',null,3000);else if(shot&&dmgBy.get(e)===G.player)feed(`Our air defences shot down ${esc(nat(e.owner).name)}'s bombers.`,'good',null,3000)}}
@@ -175,11 +175,15 @@ const CAPR=.3*S;
 function capRate(c,eq){return Math.min(3,eq/(Math.sqrt(c.upop)*45))/(1+.5*c.b.fort)*(nat(c.owner).capital===c.id?.6:1)}
 function captureStep(dd){const by=new Map();
   for(const u of G.units){if(u.dead||!UNITS[u.t].naval||!nat(u.owner).atWar)continue;const c=cityNear(u.x,u.y,1.2*S);if(c&&atWar(u.owner,c.owner))c.blk=G.day}
-  for(const u of G.units){if(u.dead||u.eng!=null||(u.sea&&u.path.length))continue;const U=UNITS[u.t];if(!U.cap||(u.path.length>1&&u.capC==null))continue;
-    const c=cityNear(u.x,u.y,CAPR);if(!c||!atWar(u.owner,c.owner))continue;let a=by.get(c);if(!a)by.set(c,a=[]);a.push(u)}
+  // troops fighting only aircraft overhead can still occupy; a fight with enemy ground forces stops them
+  for(const u of G.units){if(u.dead||(u.sea&&u.path.length))continue;const U=UNITS[u.t];if(!U.cap||(u.path.length>1&&u.capC==null))continue;
+    const c=cityNear(u.x,u.y,CAPR);if(!c||!atWar(u.owner,c.owner))continue;c.sg=G.t;if(u.eng!=null){const e=unitById(u.eng);if(e&&!UNITS[e.t].air)continue}let a=by.get(c);if(!a)by.set(c,a=[]);a.push(u)}
   for(const [c,list] of by){
-    let def=false;forNear(c.x,c.y,.5*S,e=>{if(!def&&!UNITS[e.t].air&&(e.owner===c.owner||friendly(e.owner,c.owner))&&atWar(list[0].owner,e.owner))def=true});if(def)continue;
-    const lead=list[0].owner;if(!c.cp||c.cp.by!==lead)c.cp={by:lead,p:0};
+    // the strongest attacker leads; allies taking turns keep the progress (it used to reset whenever the lead changed)
+    const pw=new Map();for(const u of list)pw.set(u.owner,(pw.get(u.owner)||0)+u.n*(UNITS[u.t].eq||0)+1e-6);
+    let lead=-1,lv=-1;for(const [o,v] of pw){const b=v*(c.cp&&c.cp.by===o?1.25:1);if(b>lv){lv=b;lead=o}}
+    let def=false;forNear(c.x,c.y,.5*S,e=>{if(!def&&!e.dead&&!UNITS[e.t].air&&(e.owner===c.owner||friendly(e.owner,c.owner))&&atWar(lead,e.owner))def=true});if(def)continue;
+    if(!c.cp||!friendly(c.cp.by,lead))c.cp={by:lead,p:0};else c.cp.by=lead;
     const eq=list.reduce((s,u)=>s+(friendly(u.owner,lead)?u.n*(UNITS[u.t].eq||0):0),0);c.cp.eq=eq;
     c.cp.p+=capRate(c,eq)*dd;c.cp.t=G.t;G.capSet.add(c);if(c.cp.p>=1)capture(c,lead)}
   for(const c of G.capSet){if(!c.cp){G.capSet.delete(c);continue}if(c.cp.t<G.t-.01){c.cp.p-=dd*.4;if(c.cp.p<=0){c.cp=null;G.capSet.delete(c)}}}}
@@ -209,7 +213,7 @@ function relocateCapital(n){let best=null;for(const c of G.cities)if(c.owner===n
 function autoStep(){const byO=new Map();for(const u of G.units)if(!u.dead&&u.auto&&UNITS[u.t].cap){if(!byO.has(u.owner))byO.set(u.owner,[]);byO.get(u.owner).push(u)}
   for(const [o,list] of byO){const en=G.cities.filter(c=>c.owner!==o&&atWar(o,c.owner));
     const claimed=new Set();
-    for(const u of list){if(u.tc<0)continue;const c=G.cities[u.tc];if(atWar(o,c.owner)&&(u.path.length||cityNear(u.x,u.y,CAPR)===c))claimed.add(c.id);else u.tc=-1}
+    for(const u of list){if(u.tc<0)continue;const c=G.cities[u.tc];if(atWar(o,c.owner)&&(u.path.length||cityNear(u.x,u.y,CAPR)===c))claimed.add(c.id);else{if(!atWar(o,c.owner))u.path=[];u.tc=-1}}
     if(!en.length)continue;let budget=o===G.player?14:6;
     // auto-capture only looks for cities within reach (~25° for the AI, ~40° for the player); a unit whose searches all fail rests 10 days
     const R2=(o===G.player?40:25)**2*S*S;

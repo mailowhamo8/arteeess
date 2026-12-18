@@ -171,6 +171,12 @@ function drawFrame(){ctx.setTransform(1,0,0,1,0,0);
     const wp=u.wps&&u.wps.length?u.wps:[u.path[u.path.length-1]];ctx.setLineDash([]);
     wp.forEach((p,i)=>{const [px,py]=toScr(p[0],p[1]);ctx.beginPath();ctx.arc(px,py,4,0,7);ctx.stroke();if(wp.length>1){ctx.font=`bold 9px ${FONT}`;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(i+1,px,py-7)}});ctx.setLineDash([5,4])}
   ctx.setLineDash([]);
+  // combat: a pulsing yellow bubble of gunfire around every unit that is fighting or being shot at (as in Rise of Nations)
+  for(const [u,sx,sy] of draw){if(u.eng==null&&!(u.hitT>G.t-.2))continue;const ph=(now/700+u.id*.37)%1,r0=24*sc;
+    const g=ctx.createRadialGradient(sx,sy+2,0,sx,sy+2,r0*1.35);g.addColorStop(0,'rgba(255,214,60,.42)');g.addColorStop(.6,'rgba(255,190,40,.2)');g.addColorStop(1,'rgba(255,170,30,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(sx,sy+2,r0*1.35,0,7);ctx.fill();
+    ctx.strokeStyle=`rgba(255,220,80,${.7*(1-ph)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy+2,r0*(.6+ph*.8),0,7);ctx.stroke();
+    ctx.fillStyle='#fff3b0';for(let i=0;i<3;i++){const k=Math.floor(now/110)+i*7+u.id;if((k*2654435761>>>0)%3)continue;const a=(k*1.7)%6.28,d=r0*(.45+((k*.13)%.5));ctx.fillRect(sx+Math.cos(a)*d-1.2,sy+2+Math.sin(a)*d-1.2,2.4,2.4)}}
   for(const [u,sx,sy] of draw){const s=sel.has(u.id);drawUnit(u,sx,sy,sc,s);if(u.owner===pl)G.hitA.push({u,x:sx-13*sc,y:sy-9*sc,w:26*sc,h:31*sc})}
   if(G.hoverCity!=null)drawCityName(G.cities[G.hoverCity]);if(G.sel.city!=null&&G.sel.city!==G.hoverCity)drawCityName(G.cities[G.sel.city]);
   if(G.box){const b=G.box;ctx.fillStyle=b.city?'rgba(90,220,255,.12)':'rgba(255,216,74,.12)';ctx.strokeStyle=b.city?'#5adcff':'#ffd84a';ctx.lineWidth=1;const x=Math.min(b.x0,b.x1),y=Math.min(b.y0,b.y1),w=Math.abs(b.x1-b.x0),h=Math.abs(b.y1-b.y0);ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h)}
