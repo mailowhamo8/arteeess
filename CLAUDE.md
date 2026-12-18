@@ -20,6 +20,9 @@ up to date unless the owner asks.
 - AI should avoid border gore when forcing peace or redrawing borders.
 - AI releases of land are realistic and personality-driven; AI does not have to release land connected to it
   (e.g. Poland should not hand over Belarus unless its personality wants that).
+- A nation ceases to exist once all its land is formally annexed (peace deal, Border Fix, release, etc.): its trades,
+  sanctions (both ways), alliances, faction, puppets, tensions and nukes are wiped, but its cores remain so it can be
+  released/returned. A nation that is only occupied during a war still exists until peace is signed.
 - Nukes: no radiation/fallout effect; use a destruction meter on cities. Missiles look like regular units with a nuke icon.
 - UI uses drawn SVG icons (no emoji) and square corners, except city dots.
 

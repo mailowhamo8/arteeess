@@ -99,11 +99,27 @@ function capitulate(i){const n=nat(i);const txt=`${flag(n,'sm')} <b>${esc(n.name
     if(w.la===i||w.ld===i){const g=other==='att'?(w.goal==='subjugation'?'puppet':w.goal==='liberation'?'liberate':'annex'):(w.goal==='independence'?'puppet':'annex');endWar(w,other,g,true)}
     else leaveWar(w,i,true)}
   G.bordersDirty=true}
+/* A nation whose land is all formally annexed ceases to exist: it keeps only its cores (and its name and flag),
+   so it can still be released or returned later. Everything diplomatic it had is wiped. */
+function wipeFormer(i){const n=nat(i);n.sanc=new Set();n.allies=new Set();n.just={};n.atWar=false;n.nukes=0;
+  for(const m of G.nations){m.allies.delete(i);m.sanc.delete(i);if(m.just)delete m.just[i];if(m.overlord===i)m.overlord=-1}
+  G.deals=G.deals.filter(d=>d.from!==i&&d.to!==i);G.reps=(G.reps||[]).filter(r=>r.from!==i&&r.to!==i);
+  for(const k of Object.keys(G.ten||{})){const [a,b]=k.split('_').map(Number);if(a===i||b===i)delete G.ten[k]}
+  for(const k of Object.keys(G.disp||{})){const [a,b]=k.split('_').map(Number);if(a===i||b===i)delete G.disp[k]}
+  if(G.msl){G.msl=G.msl.filter(m=>m.o!==i);for(const id of [...G.msel])if(!G.msl.some(m=>m.id===id))G.msel.delete(id)}}
+// Daily: remove nations with no land of their own left. A nation that is only occupied (at war, its cities
+// held as occupations) still exists until a peace deal formally annexes the land.
+function formerNations(){for(const n of G.nations){if(!n.alive)continue;
+    if(G.cities.some(c=>c.owner===n.id||(c.occ&&c.occ.from===n.id)))continue;
+    const by=G.cities.find(c=>c.core===n.id)?.owner;eliminate(n.id,by!=null&&by!==n.id?by:null)}
+  // leftovers from older saves: anything still pointing at a nation that no longer exists
+  for(const n of G.nations){if(!n.alive){if(n.sanc.size||n.allies.size||G.deals.some(d=>d.from===n.id||d.to===n.id))wipeFormer(n.id);continue}
+    for(const t of n.sanc)if(!nat(t)?.alive)n.sanc.delete(t);for(const t of n.allies)if(!nat(t)?.alive)n.allies.delete(t)}}
 function eliminate(i,by){const n=nat(i);if(!n.alive)return;
   for(const w of [...G.wars]){const s=sideOf(w,i);if(!s)continue;if(w[s].length===1){endWar(w,s==='att'?'def':'att','annex',false);continue}w[s].splice(w[s].indexOf(i),1);if(w.la===i)w.la=w.att[0];if(w.ld===i)w.ld=w.def[0]}
   n.alive=false;leaveFaction(i,true);for(const u of G.units)if(u.owner===i)killUnit(u);pruneUnits();
   for(const m of G.nations){m.allies.delete(i);m.sanc.delete(i);delete m.just[i];if(m.overlord===i)m.overlord=-1}
-  leaveFaction(i);n.overlord=-1;G.deals=G.deals.filter(d=>d.from!==i&&d.to!==i);rebuildWarSet();G.bordersDirty=true;
+  leaveFaction(i);n.overlord=-1;wipeFormer(i);rebuildWarSet();G.bordersDirty=true;
   if(by!=null&&nat(by))news(`${flag(n,'sm')} <b>${esc(n.name)}</b> has ceased to exist (${esc(nat(by).name)}).`,[i,by],'war');
   if(i===G.player)gameOver();
 }
