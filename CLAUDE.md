@@ -4,10 +4,10 @@ Browser RTS modelled on Rise of Nations. Plain HTML/JS, no build step: `index.ht
 and the scripts in `js/`. Deployed to GitHub Pages from `main` by `.github/workflows/pages.yml`.
 Push changes straight to `main` (no pull requests) unless the owner says otherwise.
 
-The owner also plays it as a private Claude artifact (slug `409fc178-469c-47d5-b6bb-c5a438de6900`,
-https://claude.ai/artifact/8yqu3MSAHAp42CvddaA3FM). After changing game files, republish the changed files to it
-with publish_files (index.html, css/, data/, js/ at the same paths). Inside that page, remote images (flags) and
-file downloads (save export) are blocked by the sandbox.
+Live game: https://mailowhamo8.github.io/arteeess/ (GitHub Pages, redeploys on every push to `main`).
+This is where the owner plays, so check a change works before pushing it.
+An older private Claude artifact copy exists (slug `409fc178-469c-47d5-b6bb-c5a438de6900`); it is not kept
+up to date unless the owner asks.
 
 ## Owner's standing rules (do not undo these)
 

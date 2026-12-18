@@ -5,7 +5,7 @@ A browser real-time strategy game in the style of Rise of Nations, played on a r
 
 ## Play
 
-- **Any device:** open the GitHub Pages link for this repository (Settings → Pages shows it once deployed).
+- **Any device:** https://mailowhamo8.github.io/arteeess/
 - **On your PC:** open `index.html`, or run `pwsh tools/serve.ps1` and go to http://localhost:8765.
 
 Saves live in each browser. To move a game between devices, use **Export** in the save menu
