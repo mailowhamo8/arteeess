@@ -56,11 +56,12 @@ function act(a,d){const id=d.id!=null?+d.id:null,Pn=nat(G.player);sfx('click');
   case'fpromote':{const f=G.factions[Pn.faction];if(f&&f.leader===G.player){f.leader=id;news(`${esc(nat(id).name)} now leads <b>${esc(f.name)}</b>.`,[id],'good')}renderBig();break}
   case'ftoggle':{const f=G.factions[Pn.faction];if(f&&f.leader===G.player)f.closed=!f.closed;renderBig();break}
   case'fdisband':{const f=G.factions[Pn.faction];if(f&&f.leader===G.player)disbandFaction(f,'dissolved by its leader');renderBig();break}
-  case'tradedlg':tradeDialog(id);break;case'bfix':borderFixDialog(id);break;case'reldlg':releaseDialog(id,releasables(G.player).get(id)||[]);break;case'relgrp':{const g=G.relG&&G.relG[id];if(g)releaseDialog(g[0]===G.player?-1:g[0],g[1]);break}case'relpup':case'relideo':case'relgo':relAct(a,d);break;case'flagdlg':case'namedlg':case'flagset':case'nameset':identityAct(a,d);break;case'bft':case'bfpay':case'bfgo':bfAct(a,d);break;
+  case'tradedlg':tradeDialog(id);break;case'bfix':borderFixDialog(id);break;case'reldlg':releaseDialog(id,releasables(G.player).get(id)||[]);break;case'relgrp':{const g=G.relG&&G.relG[id];if(g)releaseDialog(g[0]===G.player?-1:g[0],g[1]);break}case'relpup':case'relideo':case'relgo':relAct(a,d);break;case'flagdlg':case'namedlg':case'flagset':case'flaghset':case'nameset':identityAct(a,d);break;case'bft':case'bfpay':case'bfgo':bfAct(a,d);break;
   case'lsdlg':saleDialog(G.saleSel||[]);break;case'lspick':case'lsprice':case'lsgo':lsAct(a,d);break;
   case'selcore':{const c=G.cities[id];if(!c)break;const s=new Set(G.cities.filter(x=>x.core===c.core&&x.owner===c.owner).map(x=>x.id));
     G.sel.cities=s;G.sel.nation=null;if(s.size>1){G.leftMode='multi';G.sel.city=null}else{G.leftMode='city';G.sel.city=c.id}renderLeft();G.mapDirty=true;sfx('click');
     if(s.size>1)feed(`Selected ${s.size} cities of ${esc(nat(c.owner).name)} that are cores of ${esc(nat(c.core).name)}.`,'good',null,2500);break}
+  case'censor':setCensor(!CENSOR);renderBig();updateTop();if(G.leftMode)renderLeft();break;
   case'astrike':case'astrikeset':strikeAct(a,d);break;
   case'tdset':tdSet(d.t,d.v);break;case'tdsend':tdSend();break;
   case'canceldeal':cancelDeal(id);renderBig();break;

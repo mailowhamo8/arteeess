@@ -1,6 +1,7 @@
 'use strict';
 /* ================= FLAGS & NAMES =================
    Nations can fly other versions of their flag and take other names.
+   - Historical and alternate flags are in histflags.js.
    - Flag variants are drawn here from the nation's own colours (read from its real flag): the official flag with an emblem
      added (star, crown, crescent, cross, sun, wreath), or a new design (tricolours, Nordic cross, canton, border...).
      Nations without a real flag (released states, rebels) get a drawn flag of their own.
@@ -21,14 +22,14 @@ const GOLD='#f2c230';
 function embPath(c,e,x,y,r,col){c.save();c.fillStyle=col;c.strokeStyle=col;c.beginPath();
   if(e==='star'){for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.42:r;c.lineTo(x+q*Math.cos(a),y+q*Math.sin(a))}c.closePath();c.fill()}
   else if(e==='crown'){const w=r*1.5,h=r*1.1;c.moveTo(x-w/2,y+h/2);c.lineTo(x-w/2,y-h/2);c.lineTo(x-w/4,y);c.lineTo(x,y-h/2-r*.2);c.lineTo(x+w/4,y);c.lineTo(x+w/2,y-h/2);c.lineTo(x+w/2,y+h/2);c.closePath();c.fill()}
-  else if(e==='cres'){c.rect(x-r*2,y-r*2,r*4,r*4);c.arc(x+r*.38,y-r*.1,r*.8,0,7,true);c.clip('evenodd');c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+  else if(e==='cres'){c.arc(x,y,r,0,7);c.clip();c.beginPath();c.rect(x-r*2,y-r*2,r*4,r*4);c.arc(x+r*.38,y-r*.1,r*.8,0,7);c.fill('evenodd')}
   else if(e==='cross'){const t=r*.34;c.fillRect(x-t/2,y-r,t,r*2);c.fillRect(x-r*.7,y-r*.45,r*1.4,t)}
   else if(e==='sun'){c.arc(x,y,r*.48,0,7);c.fill();c.lineWidth=r*.16;for(let i=0;i<12;i++){const a=i*Math.PI/6;c.moveTo(x+r*.62*Math.cos(a),y+r*.62*Math.sin(a));c.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}c.stroke()}
   else if(e==='ring'){c.lineWidth=r*.22;c.arc(x,y,r*.8,0,7);c.stroke();c.beginPath();for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*4/5;c.lineTo(x+r*.42*Math.cos(a),y+r*.42*Math.sin(a))}c.closePath();c.fill()}
   c.restore()}
 const lum=col=>{const m=col.match(/\d+(\.\d+)?/g)||[0,0,0];if(col.startsWith('hsl'))return+m[2]/100;return(.3*m[0]+.59*m[1]+.11*m[2])/255};
 // spec: {p:pattern, e:emblem, at:'c'|'k' (centre or canton), red:1 (red field)}
-function drawFlag(n,v){const c=document.createElement('canvas');c.width=FW;c.height=FH;const x=c.getContext('2d'),P=palette(n),[a,b,d]=v.red?['#c8102e',P[0]==='#c8102e'?P[1]:P[1],P[2]]:P;
+function drawFlag(n,v){const c=document.createElement('canvas');c.width=FW*2;c.height=FH*2;const x=c.getContext('2d');x.scale(2,2);if(v.p==='hist'){drawHist(x,v);return c.toDataURL()}const P=palette(n),[a,b,d]=v.red?['#c8102e',P[0]==='#c8102e'?P[1]:P[1],P[2]]:P;
   if(v.p==='off'){const im=n.iso2&&offImg(n.iso2);if(!im)return null;x.drawImage(im,0,0,FW,FH)}
   else if(v.p==='h3'){x.fillStyle=a;x.fillRect(0,0,FW,FH/3);x.fillStyle=b;x.fillRect(0,FH/3,FW,FH/3);x.fillStyle=d;x.fillRect(0,FH*2/3,FW,FH/3+1)}
   else if(v.p==='v3'){x.fillStyle=a;x.fillRect(0,0,FW/3,FH);x.fillStyle=b;x.fillRect(FW/3,0,FW/3,FH);x.fillStyle=d;x.fillRect(FW*2/3,0,FW/3+1,FH)}
@@ -41,10 +42,14 @@ function drawFlag(n,v){const c=document.createElement('canvas');c.width=FW;c.hei
   else{x.fillStyle=a;x.fillRect(0,0,FW,FH)}
   if(v.e){const can=v.at==='k'||v.p==='canton',cx=v.p==='tri'?FW*.14:can?FW*.22:FW/2,cy=v.p==='tri'?FH/2:can?FH*.25:FH/2,r=can||v.p==='tri'?7:10;
     const bg=v.p==='off'?null:can&&v.p==='canton'?b:v.p==='tri'?d:v.p==='border'?b:v.p==='nordic'?a:v.p==='v3'||v.p==='h3'?b:a;
-    if(v.p==='off'&&!can){x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.arc(cx,cy,r+2,0,7);x.fill()}
-    const col=v.ec||(['star','crown','sun','ring'].includes(v.e)?(bg&&lum(bg)>.75?'#c8102e':GOLD):(bg&&lum(bg)>.75?a:'#f4f4f4'));embPath(x,v.e,cx,cy,r,col)}
+    // no see-through backing (real flags have none): the emblem takes a solid colour that stands out from what is under it
+    const under=v.p==='off'?sampleLum(x,cx,cy,r):bg?lum(bg):.5,pref=v.ec||(['star','crown','sun','ring'].includes(v.e)?GOLD:'#f4f4f4');
+    const col=v.ec||[pref,GOLD,'#f4f4f4','#c8102e','#141414'].find(k=>Math.abs(lumHex(k)-under)>.38)||(under>.5?'#141414':'#f4f4f4');embPath(x,v.e,cx,cy,r,col)}
   return c.toDataURL()}
-const vkey=v=>v?`${v.p}|${v.e||''}|${v.at||''}|${v.red?1:0}`:'';
+const vkey=v=>v?`${v.p}|${v.e||''}|${v.at||''}|${v.red?1:0}|${v.h||''}${v.h&&CENSOR&&HFLAGS.get(v.h)?.s?'|c':''}`:'';
+const lumHex=h=>{const m=h.match(/[0-9a-f]{2}/gi);return(.3*parseInt(m[0],16)+.59*parseInt(m[1],16)+.11*parseInt(m[2],16))/255};
+// average brightness of the flag under where an emblem goes (canvas is drawn at 2x)
+function sampleLum(x,cx,cy,r){try{const d=x.getImageData((cx-r)*2,(cy-r)*2,r*4,r*4).data;let s=0,k=0;for(let i=0;i<d.length;i+=16){s+=.3*d[i]+.59*d[i+1]+.11*d[i+2];k++}return s/k/255}catch(e){return .5}}
 // non-iso nations fly a drawn flag picked from their id
 const autoV=n=>({p:['h3','v3','tri','canton','border','diag','h2'][n.id%7],e:n.id%3?['star','sun','ring','crown','cross'][n.id%5]:null});
 function flagSpec(n){return n.flagV||(n.iso2?null:autoV(n))}
@@ -76,12 +81,12 @@ const NAME_FORMS={dem:['{b}','Republic of {b}','Federal Republic of {b}','Common
   mon:['Kingdom of {b}','Empire of {b}','Grand Duchy of {b}','Principality of {b}'],
   the:['Holy State of {b}','Theocratic Republic of {b}','Sacred Realm of {b}']};
 // [name, fitting government (or ''), iso2 codes whose capital (or puppet) we need]
-const HIST={RU:[['Russian Empire','mon'],['Tsardom of Russia','mon'],['Soviet Union','com'],['Russian Federation','']],DE:[['German Empire','mon'],['Federal Republic of Germany','dem'],['German Democratic Republic','com']],
+const HIST={RU:[['Russian Empire','mon'],['Tsardom of Russia','mon'],['Soviet Union','com'],['Russian Federation','']],DE:[['German Empire','mon'],['Kingdom of Prussia','mon'],['Holy Roman Empire','mon',['AT','CZ']],['Federal Republic of Germany','dem'],['German Democratic Republic','com']],
   GB:[['British Empire','mon'],['Great Britain',''],['United Kingdom of Great Britain and Ireland','',['IE']]],FR:[['French Republic','dem'],['French Empire','mon'],['Kingdom of France','mon']],
   IT:[['Kingdom of Italy','mon'],['Italian Republic','dem']],ES:[['Kingdom of Spain','mon'],['Spanish Republic','dem']],PT:[['Kingdom of Portugal','mon']],
   TR:[['Ottoman Empire','mon'],['Ottoman Caliphate','the'],['Republic of Türkiye','']],IR:[['Persia',''],['Imperial State of Iran','mon'],['Islamic Republic of Iran','the']],
   JP:[['Empire of Japan','mon'],['State of Japan','']],CN:[["People's Republic of China",'com'],['Chinese Empire','mon'],['Republic of China','dem']],
-  IN:[['Republic of India','dem'],['Bharat',''],['Mughal Empire','mon']],EG:[['Kingdom of Egypt','mon'],['United Arab Republic','',['SY']]],ET:[['Ethiopian Empire','mon'],['Abyssinia','']],
+  IN:[['Republic of India','dem'],['Bharat',''],['Mughal Empire','mon'],['Maratha Empire','mon']],EG:[['Kingdom of Egypt','mon'],['United Arab Republic','',['SY']]],ET:[['Ethiopian Empire','mon'],['Abyssinia','']],
   TH:[['Kingdom of Siam','mon'],['Siam','']],MM:[['Burma','']],LK:[['Ceylon','']],CD:[['Zaire','']],KH:[['Kampuchea','com'],['Kingdom of Cambodia','mon']],
   AT:[['Austrian Empire','mon'],['Austria-Hungary','mon',['HU']]],HU:[['Kingdom of Hungary','mon']],PL:[['Kingdom of Poland','mon'],['Polish-Lithuanian Commonwealth','',['LT']]],
   SE:[['Swedish Empire','mon',['FI']],['Kalmar Union','mon',['NO','DK']]],DK:[['Kalmar Union','mon',['NO','SE']]],NO:[['Kalmar Union','mon',['SE','DK']]],
@@ -105,16 +110,19 @@ function setFlag(n,v){n.flagV=v&&v.p?v:null;BADGE&&BADGE.clear();G.mapDirty=true
 
 /* ---- AI: restyle on a change of government, and occasionally take a historical name it has earned ---- */
 function restyleForIdeo(n,k){n.ideo0??=n.ideo;n.base??=n.name;if(n.id===G.player){feed(`New government: you can restyle our flag and name in the Politics tab.`,'good',null,5000);return}
-  if(rnd()<.8)setFlag(n,ideoFlag(n,k));
+  {const hf=histFlagFor(n,null,k);if(hf&&rnd()<.5)setFlag(n,{p:'hist',h:hf.k});else if(rnd()<.8)setFlag(n,ideoFlag(n,k))}
   if(rnd()<.75){const h=(HIST[n.iso2]||[]).filter(([nm,ide,req])=>ide===k&&!(req||[]).some(i=>!holdsNation(n,i)));
-    const nm=h.length&&rnd()<.6?h[0][0]:k===n.ideo0?n.base:NAME_FORMS[k][rnd()<.7?0:Math.floor(rnd()*NAME_FORMS[k].length)].replace('{b}',baseName(n));renameNation(n,nm)}}
+    const nm=h.length&&rnd()<.6?h[0][0]:k===n.ideo0?n.base:NAME_FORMS[k][rnd()<.7?0:Math.floor(rnd()*NAME_FORMS[k].length)].replace('{b}',baseName(n));renameNation(n,nm);
+    const hf=histFlagFor(n,nm,null);if(hf&&hf.nm===nm)setFlag(n,{p:'hist',h:hf.k});else if(k===n.ideo0&&n.flagV?.p==='hist')setFlag(n,null)}}
 function aiIdentityTick(n){if(rnd()>.04)return;const h=(HIST[n.iso2]||[]).filter(([nm,ide,req])=>req&&nm!==n.name&&(!ide||ide===n.ideo)&&!req.some(i=>!holdsNation(n,i)));
-  if(h.length){renameNation(n,h[0][0]);if(rnd()<.5)setFlag(n,{p:n.iso2?'off':'h3',e:n.ideo==='mon'?'crown':'ring'})}}
+  if(h.length){renameNation(n,h[0][0]);const hf=histFlagFor(n,h[0][0],null);if(hf&&hf.nm===h[0][0])setFlag(n,{p:'hist',h:hf.k});else if(rnd()<.5)setFlag(n,{p:n.iso2?'off':'h3',e:n.ideo==='mon'?'crown':'ring'})}}
 
 /* ---- player UI ---- */
 function identityHTML(){const P=nat(G.player);return`<div class="sec">Flag and name</div><div class="card" style="display:flex;align-items:center;gap:10px">${flag(P,'big')}<div class="t" style="flex:1"><b>${esc(P.name)}</b><small>${P.base&&P.base!==P.name?'Originally '+esc(P.base):'Our original name'}</small></div>${btn('Flag…','','flagdlg',0)}${btn('Name…','','namedlg',0)}</div>`}
 function flagDialog(){const P=nat(G.player),cur=vkey(flagSpec(P));
   modal(`<div class="ph"><div><h2>Choose a flag</h2><div class="sub">Versions drawn from our national colours</div></div><button class="x" data-act="closemodal">X</button></div><div class="pb">
+  ${histFlags(P.iso2).length?`<div class="sec">Historical and alternate</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${histFlags(P.iso2).map(h=>{const v={p:'hist',h:h.k},u=flagURL({...P,flagV:v});
+    return`<button class="${vkey(v)===cur?'on':''}" data-act="flaghset" data-v="${h.k}" style="padding:6px" data-tip="${esc(h.n)}${h.s?(CENSOR?' (censored: turn off censoring in Settings to show the original)':' (sensitive)'):''}"><img src="${u}" style="width:100%;aspect-ratio:3/2;display:block"><small style="display:block;margin-top:3px;font-size:10px;line-height:1.2">${esc(h.n)}${h.s&&CENSOR?' · censored':''}</small></button>`}).join('')}</div><div class="sec">Drawn from our colours</div>`:''}
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${flagOpts(P).map((v,i)=>{const u=flagURL({...P,flagV:v});return`<button class="${vkey(v.p==='off'&&!v.e?null:v)===cur?'on':''}" data-act="flagset" data-v="${i}" style="padding:6px">${u?`<img src="${u}" style="width:100%;aspect-ratio:3/2;display:block">`:'…'}</button>`}).join('')}</div></div>`)}
 function nameDialog(){const P=nat(G.player),os=nameOpts(P);
   const row=o=>`<button class="${o.nm===P.name?'on':''}" ${o.miss?'disabled':''} data-act="nameset" data-v="${esc(o.nm)}" style="text-align:left;display:block;width:100%;margin-bottom:3px">${esc(o.nm)} <small class="mut">${o.why||''}${o.ideo?IDEO[o.ideo].n:''}${o.miss?' · needs '+o.miss.map(i=>esc(G.nations.find(m=>m.iso2===i)?.name||i)).join(', '):''}</small></button>`;
@@ -124,5 +132,6 @@ function nameDialog(){const P=nat(G.player),os=nameOpts(P);
   <div class="sec">By government</div>${os.filter(o=>!o.hist).map(row).join('')}</div>`)}
 function identityAct(a,d){const P=nat(G.player);
   if(a==='flagdlg')return flagDialog();if(a==='namedlg')return nameDialog();
+  if(a==='flaghset'){setFlag(P,{p:'hist',h:d.v});closeModal();updateTop();if(G.bigTab)renderBig();return}
   if(a==='flagset'){const v=flagOpts(P)[+d.v];setFlag(P,v.p==='off'&&!v.e?null:v);closeModal();updateTop();if(G.bigTab)renderBig();return}
   if(a==='nameset'){renameNation(P,d.v||$('#nmIn').value);closeModal();updateTop();if(G.bigTab)renderBig()}}
