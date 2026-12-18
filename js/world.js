@@ -145,6 +145,21 @@ function initOpinions(){
 /* Opinions live in a cap x cap table (cap = nations at the start + 90 spare rows). Puppets, releases and rebels add
    nations, so the table grows when it runs out; a nation created past the end (older saves) had no row of its own,
    which made its opinions NaN: it gets fresh opinions here. */
+/* Map colours for new nations (puppets and releases): pick the colour that stands out most from every nation it borders,
+   its overlord and the overlord's other puppets, so puppets released side by side do not all look alike. */
+function hslRgb(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return[f(0)*255,f(8)*255,f(4)*255]}
+function colDist(a,b){const x=hslRgb(...a),y=hslRgb(...b),r=(x[0]+y[0])/2,dr=x[0]-y[0],dg=x[1]-y[1],db=x[2]-y[2];return Math.sqrt((2+r/256)*dr*dr+4*dg*dg+(2+(255-r)/256)*db*db)}
+function nearNations(cs,self){const s=new Set();for(const c of cs){const p=G.provs[c.prov];for(const id of p.cities)s.add(G.cities[id].owner);s.add(p.owner);for(const e of p.nb)s.add(G.provs[e.to].owner)}s.delete(self);s.delete(-1);s.delete(undefined);return s}
+function distinctHsl(cs,lord,self){const avoid=new Set(nearNations(cs,self));if(lord!=null&&lord>=0){avoid.add(lord);for(const n of G.nations)if(n.alive&&n.overlord===lord&&n.id!==self)avoid.add(n.id)}
+  const others=[...avoid].map(nat).filter(n=>n&&n.alive&&n.hsl);let best=null,bv=-1;
+  for(let i=0;i<48;i++){const c=[rnd()*360,32+rnd()*36,34+rnd()*26];const v=others.length?Math.min(...others.map(n=>colDist(c,n.hsl))):1e9;if(v>bv){bv=v;best=c}}
+  return best.map(x=>Math.round(x))}
+function setNationHsl(n,hsl){n.hsl=hsl;n.col=`hsl(${hsl[0]},${hsl[1]}%,${hsl[2]}%)`}
+// existing saves: puppets and released nations whose colour almost matches a neighbour's get a new one (once)
+function recolourClashes(){let k=0;for(const n of G.nations){if(!n.alive||!n.key||!/^P/.test(n.key))continue;const cs=G.cities.filter(c=>c.owner===n.id);if(!cs.length)continue;
+    const lord=n.overlord>=0?n.overlord:null,near=[...nearNations(cs,n.id),...(lord!=null?[lord,...G.nations.filter(m=>m.alive&&m.overlord===lord&&m.id!==n.id).map(m=>m.id)]:[])].map(nat).filter(m=>m&&m.alive&&m.hsl);
+    if(near.some(m=>colDist(n.hsl,m.hsl)<90)){setNationHsl(n,distinctHsl(cs,lord,n.id));k++}}
+  if(k&&typeof FGEN!=='undefined')FGEN.clear();return k}
 function seedOp(a,b){const A=nat(a),B=nat(b);if(A.overlord===b)return 40;if(B.overlord===a)return 30;if(A.allies.has(b))return 40;return A.ideo===B.ideo?10:0}
 function growOp(need){const old=G.cap;if(need<=old&&G.op.length>=old*old)return;const cap=need+90,o2=new Float32Array(cap*cap),b2=new Float32Array(cap*cap);
   for(let a=0;a<old;a++)for(let b=0;b<old;b++){const i=a*old+b,v=G.op[i],w=G.ob[i];o2[a*cap+b]=v===v?v:0;b2[a*cap+b]=w===w?w:0}

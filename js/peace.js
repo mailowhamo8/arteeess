@@ -60,7 +60,7 @@ function makePuppetState(ids,lord,from,indep,ideo){const L=nat(lord),F=nat(from)
   const mainP=G.provs[[...pc].sort((a,b)=>b[1]-a[1])[0][0]],cap=cs.slice().sort((a,b)=>b.upop-a.upop)[0];
   const cl=s=>s.replace(/\s*\(.*?\)/g,'').replace(/\s+(city|City|Province|Region|Oblast|Voivodeship)$/,'').trim();
   const gi=ideo&&IDEO[ideo]?ideo:L.ideo,fm=PS_FORM[gi]||PS_FORM.aut;let nm=fm(cl(mainP.name.length<20?mainP.name:cap.name));if(G.nations.some(n=>n.alive&&n.name===nm))nm=fm(cl(cap.name));
-  const r=makeNation({key:'P'+G.nextId++,name:nm,cont:F.cont,pop:cs.reduce((s,c)=>s+c.pop,0),gdp:1,ideo:gi,hsl:[(L.hsl[0]+22+rnd()*16)%360,Math.max(22,L.hsl[1]*.75),Math.min(68,L.hsl[2]+14)]});
+  const r=makeNation({key:'P'+G.nextId++,name:nm,cont:F.cont,pop:cs.reduce((s,c)=>s+c.pop,0),gdp:1,ideo:gi,hsl:distinctHsl(cs,indep?null:lord,-2)});
   registerNation(r);r.carvedFrom=from;
   for(const c of cs){c.owner=r.id;c.core=r.id;c.occ=null;c.cp=null;c.queue=[]}
   for(const p of G.provs)if(p.cities.length&&p.cities.every(id=>G.cities[id].owner===r.id)){p.owner=r.id;p.core=r.id;p.occ=null;p.integ=0}
