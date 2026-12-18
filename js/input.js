@@ -17,7 +17,7 @@ addEventListener('mousemove',e=>{
 addEventListener('mouseup',e=>{mouseDown=false;if(!drag)return;const d=drag;drag=null;
   if(d.box&&d.moved){if(G.peaceSel)peaceBox(G.box,d.cbox);else if(d.cbox)cityBoxSelect(G.box,e.shiftKey);else boxSelect(G.box,e.shiftKey);G.box=null;return}G.box=null;
   if(!d.moved&&d.btn===0&&e.target===cv)mapClick(e)});
-cv.addEventListener('dblclick',e=>{if(!G.started)return;const mc=missileAt(e.clientX,e.clientY);if(mc){missileDbl(mc);return}const u=unitAt(e.clientX,e.clientY);if(!u)return;
+cv.addEventListener('dblclick',e=>{if(!G.started)return;const mc=missileAt(e.clientX,e.clientY);if(mc){missileDbl(mc);return}const u=unitAt(e.clientX,e.clientY);if(!u){if(e.shiftKey&&!G.peaceSel&&!G.targetMode)provinceCitySel(e);return}
   for(const h of G.hitA)if(h.u.t===u.t)G.sel.units.add(h.u.id);renderUnitBar()});
 cv.addEventListener('contextmenu',e=>{e.preventDefault();if(!G.started||!G.sel.units.size||G.peaceSel)return;const [bx,by]=toBase(e.clientX,e.clientY);
   const tgt=unitAt(e.clientX,e.clientY),land=selUnits().filter(u=>!UNITS[u.t].naval&&!UNITS[u.t].air);
@@ -60,6 +60,12 @@ function mapClick(e){if(G.peaceSel){const [bx,by]=toBase(e.clientX,e.clientY);pe
   if(e.shiftKey){toggleCitySel(c);sfx('click');return}
   if(G.sel.units.size&&!e.ctrlKey){G.sel.units.clear();renderUnitBar()}
   openCity(c);sfx('click')}
+// Shift+double-click a province: add every city in it (held by the same nation as the clicked city) to the city selection
+function provinceCitySel(e){const [bx,by]=toBase(e.clientX,e.clientY),c=cityAt(bx,by);if(!c)return;const p=G.provs[c.prov];if(!p)return;
+  const s=G.sel.cities;if(G.leftMode!=='city'&&G.leftMode!=='multi')s.clear();
+  for(const id of p.cities)if(G.cities[id].owner===c.owner)s.add(id);
+  G.sel.nation=null;if(G.sel.units.size){G.sel.units.clear();renderUnitBar()}
+  if(s.size>=2){G.leftMode='multi';G.sel.city=null}else{G.leftMode='city';G.sel.city=[...s][0]}renderLeft();G.mapDirty=true;sfx('click')}
 // Ctrl+drag: select every city of yours inside the box (Ctrl+Shift+drag adds to the current selection)
 function cityBoxSelect(b,add){if(!b)return;const x0=Math.min(b.x0,b.x1),x1=Math.max(b.x0,b.x1),y0=Math.min(b.y0,b.y1),y1=Math.max(b.y0,b.y1);
   const s=add&&(G.leftMode==='city'||G.leftMode==='multi')?G.sel.cities:new Set();
