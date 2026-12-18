@@ -63,12 +63,12 @@ function orderMove(u,x,y,keepAuto=false,append=false){const U=UNITS[u.t],it=u.ow
   if(U.air)p=[[x,y]];
   else if(U.naval){if(cellAt(x,y)!==-1){const q=seaPointNear(x,y,12);if(!q)return false;[x,y]=q}p=findPath(u.owner,sx,sy,x,y,u.owner===G.player?900000:150000,true)}
   else{p=findPath(u.owner,sx,sy,x,y,it);if(!p&&u.owner===G.player){const q=nearestEnterable(u.owner,x,y,16);if(q){p=findPath(u.owner,sx,sy,q[0],q[1],it);if(p)u.blocked=1}}}if(!p)return false;
-  if(append&&u.path.length){u.path=u.path.concat(p);u.wps=(u.wps||[]).concat([[x,y]]);if(!keepAuto){u.auto=false;u.tc=-1}return true}
-  u.wps=[[x,y]];u.path=p;u.rpl=0;u.capC=null;u.capSkip=u.owner===G.player&&!keepAuto?(cityNear(u.x,u.y,CAPR*1.5)||{}).id:-1;u.force=u.eng!=null;if(!keepAuto){u.auto=false;u.tc=-1;u.board=null;u.land=null;u.pend=null}return true}
+  if(append&&u.path.length){u.path=u.path.concat(p);u.wps=(u.wps||[]).concat([[x,y]]);if(!keepAuto){u.auto=false;u.tc=-1;u.strike=null;u.stk=null}return true}
+  u.wps=[[x,y]];u.path=p;u.rpl=0;u.capC=null;u.capSkip=u.owner===G.player&&!keepAuto?(cityNear(u.x,u.y,CAPR*1.5)||{}).id:-1;u.force=u.eng!=null;if(!keepAuto){u.auto=false;u.tc=-1;u.board=null;u.land=null;u.pend=null;u.strike=null;u.stk=null}return true}
 // Closest cell to (x,y) this owner may stand on (own/friendly/at-war land), for orders into closed borders
 function nearestEnterable(o,x,y,r){const w=NAV.w,c0=GX(x),r0=GY(y);let best=null,bd=1e9;
   for(let dr=-r;dr<=r;dr++)for(let dc=-r;dc<=r;dc++){const c=wrapC(c0+dc),q=r0+dr;if(q<0||q>=NAV.h)continue;const v=NAV.p[q*w+c];if(v<0||!passO(o,G.provs[v].owner))continue;const d=dc*dc+dr*dr;if(d<bd){bd=d;best=[CX(c),CY(q)]}}return best}
-function haltUnit(u){u.path=[];u.force=false;u.auto=false;u.tc=-1;u.board=null;u.land=null;u.pend=null}
+function haltUnit(u){u.path=[];u.force=false;u.auto=false;u.strike=null;u.stk=null;u.tc=-1;u.board=null;u.land=null;u.pend=null}
 
 /* ---- Spatial hash for units (rebuilt every sim step) ---- */
 const HS=S;

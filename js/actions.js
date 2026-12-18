@@ -35,7 +35,7 @@ function act(a,d){const id=d.id!=null?+d.id:null,Pn=nat(G.player);sfx('click');
   case'nkall':for(const m of G.msl)if(m.st===0&&m.o===G.player)G.msel.add(m.id);renderUnitBar();break;
   case'nkauto':{const ms=G.msl.filter(m=>G.msel.has(m.id)&&m.st===0),on=!ms.every(m=>m.auto);ms.forEach(m=>m.auto=on);if(on)feed(Pn.atWar?'Auto-target on: these missiles will strike the most populous enemy cities.':'Auto-target on: they will fire once we are at war.','war',null,4000);renderUnitBar();break}
   case'nkclear':G.msel.clear();renderUnitBar();break;
-  case'aauto':G.autoMenu=!G.autoMenu;renderUnitBar();break;
+  case'aauto':G.autoMenu=!G.autoMenu;G.strikeMenu=false;renderUnitBar();break;
   // pick what the selected infantry & tanks auto-capture: 'all' enemies, one country's id, or 'off'
   case'aautoset':{const us=selUnits(),v=d.v,on=v!=='off';let k=0;for(const u of us){if(!UNITS[u.t].cap)continue;u.auto=on;u.autoT=on&&v!=='all'?+v:null;u.tc=-1;u.autoFail=0;if(!on)u.path=[];k++}
     G.autoMenu=false;if(!k)feed('Only infantry and tanks can occupy cities.','warn',null,3000);else if(on)feed(`${k} stack(s) auto-capturing ${v==='all'?'every enemy':esc(nat(+v).name)}.`,'good',null,2500);if(on&&!Pn.atWar)feed('Auto-capture will start once we are at war.','warn',null,3000);renderUnitBar();break}
@@ -58,6 +58,7 @@ function act(a,d){const id=d.id!=null?+d.id:null,Pn=nat(G.player);sfx('click');
   case'fdisband':{const f=G.factions[Pn.faction];if(f&&f.leader===G.player)disbandFaction(f,'dissolved by its leader');renderBig();break}
   case'tradedlg':tradeDialog(id);break;case'bfix':borderFixDialog(id);break;case'reldlg':releaseDialog(id,releasables(G.player).get(id)||[]);break;case'relgrp':{const g=G.relG&&G.relG[id];if(g)releaseDialog(g[0]===G.player?-1:g[0],g[1]);break}case'relpup':case'relideo':case'relgo':relAct(a,d);break;case'flagdlg':case'namedlg':case'flagset':case'nameset':identityAct(a,d);break;case'bft':case'bfpay':case'bfgo':bfAct(a,d);break;
   case'lsdlg':saleDialog(G.saleSel||[]);break;case'lspick':case'lsprice':case'lsgo':lsAct(a,d);break;
+  case'astrike':case'astrikeset':strikeAct(a,d);break;
   case'tdset':tdSet(d.t,d.v);break;case'tdsend':tdSend();break;
   case'canceldeal':cancelDeal(id);renderBig();break;
   case'sanction':toggleSanction(G.player,id);renderLeft();break;

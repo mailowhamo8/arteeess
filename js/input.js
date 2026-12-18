@@ -31,7 +31,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!G.started)return;
   else if(e.key==='Escape'&&G.peaceSel){endPeaceSel()}
   else if(e.key==='Escape'){G.msel.clear();G.sel.units.clear();renderUnitBar();closeLeft();G.targetMode=null}
   else if(e.ctrlKey&&e.code==='KeyA'){e.preventDefault();for(const u of G.units)if(u.owner===G.player&&!u.dead)G.sel.units.add(u.id);renderUnitBar()}
-  else if(!e.ctrlKey&&G.sel.units.size){const k={KeyH:'ahalt',KeyM:'amerge',KeyX:'asplit',KeyC:'aautoC',KeyB:'aboard',KeyU:'aunload'}[e.code];if(k)act(k,{})}});
+  else if(!e.ctrlKey&&G.sel.units.size){const k={KeyH:'ahalt',KeyM:'amerge',KeyX:'asplit',KeyC:'aautoC',KeyA:'astrike',KeyB:'aboard',KeyU:'aunload'}[e.code];if(k)act(k,{})}});
 
 function hideTip(){$('#tip').style.display='none'}
 function showTip(html,e){const tip=$('#tip');if(!html){hideTip();return}tip.innerHTML=html;tip.style.display='block';
