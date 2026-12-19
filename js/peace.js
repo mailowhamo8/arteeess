@@ -11,6 +11,22 @@ const leaderOf=(w,s)=>s==='att'?w.la:w.ld;
 // Which side a city belongs to for this war: its holder, or the side it was occupied from
 function citySide(w,c){if(c.occ&&c.occ.w===w.id){const s=sideOf(w,c.occ.from);if(s)return s}return sideOf(w,c.owner)}
 const cityVal=c=>c.econ+.5;
+// The nation a city counts for in this war (the one it was occupied from, or its holder)
+const cityNat=(w,c)=>c.occ&&c.occ.w===w.id&&sideOf(w,c.occ.from)?c.occ.from:c.owner;
+// Who on the giving side can be made to give up land: the enemy war leader, plus any other member whose land
+// the other side has occupied or whose troops it has fought in this war. Allies that were never touched keep theirs.
+function claimTargets(w,giver){const L=leaderOf(w,giver),t=new Set([L]);
+  for(const i of w[giver]){if(i===L||t.has(i))continue;if(((w.cas&&w.cas[i])||0)>=2000||G.cities.some(c=>c.occ&&c.occ.w===w.id&&c.occ.from===i))t.add(i)}return t}
+// Every member whose own land is in the deal must agree to its share, not just the war leader.
+// Returns the members (other than the leader) that refuse.
+function memberRefusals(w,giver,ids,o={}){const L=leaderOf(w,giver),by=new Map(),set=new Set([...ids,...(o.state||[])]);
+  for(const id of set){const c=G.cities[id],x=cityNat(w,c);if(x!==L&&w[giver].includes(x))by.set(x,1)}
+  const out=[];for(const x of by.keys()){if(x===G.player){out.push(x);continue}const n=nat(x),s=warScore(w,giver);let tot=0,lost=0,held=0;
+    for(const c of G.cities){if(cityNat(w,c)!==x)continue;const v=cityVal(c);tot+=v;if(set.has(c.id)){lost+=v;if(c.occ&&c.occ.w===w.id)held+=v}}
+    const capLost=G.cities[n.origCap]&&G.cities[n.origCap].owner!==x,pen=tot?lost/tot:0;
+    const allow=Math.max(0,-s)*1.15+(lost?held/lost:0)*.3+(capLost?.15:0)+Math.max(0,n.warEx-20)/150+(G.cities.some(c=>c.owner===x)?0:.5);
+    if(pen>allow)out.push(x)}return out}
+const dropNations=(w,ids,xs)=>ids.filter(id=>!xs.includes(cityNat(w,G.cities[id])));
 // Share of its cities a nation still holds (its own plus those occupied from it in a war)
 function cityLeft(i){let tot=0,own=0;for(const c of G.cities){if(c.occ){if(c.occ.from===i)tot++}else if(c.owner===i){tot++;own++}}return tot?own/tot:0}
 // Can `side` dictate terms? As in Rise of Nations: only once the enemy leader holds less than 10% of its cities
@@ -28,7 +44,7 @@ function aiAcceptDeal(L,w,dir,ids,o={}){const n=nat(L),side=sideOf(w,L),s=warSco
   // they are being offered land and/or payments
   const gain=dealShare(w,OS(side),ids)+termsW(o),want=Math.max(0,s)*.9;return s<.1||n.warEx>40||gain>=want*.6}
 // Carry out a deal: `recv` side receives the listed cities
-function applyDeal(w,recv,ids,o={}){if(!G.wars.includes(w))return;const give=OS(recv),R=w[recv],rl=leaderOf(w,recv),gl=leaderOf(w,give),set=new Set(ids),touched=new Set();
+function applyDeal(w,recv,ids,o={}){if(!G.wars.includes(w))return;const give=OS(recv),R=w[recv],rl=leaderOf(w,recv),gl=leaderOf(w,give),T=claimTargets(w,give);ids=ids.filter(id=>T.has(cityNat(w,G.cities[id])));if(o.state)o={...o,state:o.state.filter(id=>T.has(cityNat(w,G.cities[id])))};const set=new Set(ids),touched=new Set();
   for(const id of set){const c=G.cities[id];if(citySide(w,c)!==give)continue;const nw=R.includes(c.owner)?c.owner:rl;if(c.owner!==nw)c.queue=[];c.owner=nw;c.occ=null;c.cp=null;touched.add(c.prov)}
   let ps=null;if(o.state&&o.state.length){const ok=o.state.filter(id=>!set.has(id)&&citySide(w,G.cities[id])===give);if(ok.length){ps=makePuppetState(ok,rl,gl);for(const id of ok)touched.add(G.cities[id].prov)}}
   for(const c of G.cities){if(!(c.occ&&c.occ.w===w.id))continue;if(nat(c.occ.from).alive){if(c.owner!==c.occ.from)c.queue=[];c.owner=c.occ.from}c.occ=null;c.cp=null;touched.add(c.prov)}
@@ -50,8 +66,8 @@ function applyDeal(w,recv,ids,o={}){if(!G.wars.includes(w))return;const give=OS(
 function aiDemandCities(w,side,greed=.5){const os=OS(side),cand=new Map();
   for(const p of G.provs){let mine=0,tot=0,holder=null;for(const id of p.cities){const c=G.cities[id];if(citySide(w,c)!==os&&!(w[side].includes(c.owner)&&c.occ&&c.occ.w===w.id))continue;tot++;if(w[side].includes(c.owner)){mine++;holder=c.owner}}
     if(tot&&holder!=null&&mine/tot>=greed)cand.set(p,holder)}
-  if(!cand.size)return[];const tidy=tidyBorders(cand,w,w[side],w[os]);const ids=[];
-  for(const [p] of tidy)for(const id of p.cities){const c=G.cities[id];if(citySide(w,c)===os)ids.push(id)}return ids}
+  if(!cand.size)return[];const tidy=tidyBorders(cand,w,w[side],w[os]),T=claimTargets(w,os);const ids=[];
+  for(const [p] of tidy)for(const id of p.cities){const c=G.cities[id];if(citySide(w,c)===os&&T.has(cityNat(w,c)))ids.push(id)}return ids}
 // What the AI holds of ours in provinces it fully occupies (what it would concede to stop a losing war)
 function aiConcedeCities(w,side){return aiDemandCities(w,OS(side),1)}
 // WW2-style puppet state carved out of the loser's land, loyal to the victor (new nation, its own cores)
@@ -82,13 +98,17 @@ const dealText=(ids,o)=>{const ps=new Map();for(const id of ids){const c=G.citie
   if(o.state&&o.state.length)parts.push(`a puppet state of <b>${o.state.length} cities</b>`);if(o.puppet)parts.push('becoming a puppet');parts.push(...termsText(o));
   return parts.length?parts.join(' + '):'a white peace (everything returns)'};
 // An AI leader offers (or imposes) a deal
-function aiOfferDeal(n,w,side,dir,ids,o={}){const os=OS(side),other=leaderOf(w,os),recv=dir==='demand'?side:os;
+function aiOfferDeal(n,w,side,dir,ids,o={}){const os=OS(side),other=leaderOf(w,os),recv=dir==='demand'?side:os,giver=OS(recv);
+  if(!(dir==='demand'&&canForce(w,side))){const rf=memberRefusals(w,giver,ids,o);if(rf.length){ids=dropNations(w,ids,rf);if(o.state)o={...o,state:dropNations(w,o.state,rf)}}}
   if(dir==='demand'&&canForce(w,side)&&(ids.length||o.puppet||(o.state&&o.state.length))){
     if(other===G.player)feed(`${flag(n,'sm')} <b>${esc(n.name)}</b> <b>forced peace</b> on us: ${dealText(ids,o)}.`,'war',null,12000);
     applyDeal(w,recv,ids,o);return}
   if(other===G.player){if(!canAskPlayer(n.id,'peace'))return;
     ask(`${flag(n,'sm')} <b>${esc(n.name)}</b> offers peace: ${dir==='demand'?'they take':'we receive'} ${dealText(ids,o)}.`,()=>applyDeal(w,recv,ids,o),null,'warn');return}
   if(aiAcceptDeal(other,w,dir,ids,o))applyDeal(w,recv,ids,o)}
+// The other side's answer to the player's offer: its leader and every member whose land is asked for
+function playerOfferAnswer(P,ids,o){const w=P.w,other=leaderOf(w,OS(P.side)),giver=P.giver;
+  const lead=aiAcceptDeal(other,w,P.dir,ids,o),rf=memberRefusals(w,giver,ids,o);return{ok:lead&&!rf.length,lead,rf}}
 // Called from the AI war manager for war leaders
 function aiPeace(n,w){const side=sideOf(w,n.id),s=warScore(w,side),days=G.day-w.start;
   if(s>.3&&days>30){const greed=canForce(w,side)?.34:.5;let ids=aiDemandCities(w,side,greed);const o={puppet:w.goal==='subjugation'&&side==='att'&&s>.55&&!nat(leaderOf(w,OS(side))).rebel,tre:s>.5?.5:s>.4?.25:0,res:s>.6?.3:0,rep:s>.7?.15:0};
@@ -108,7 +128,7 @@ function aiPeace(n,w){const side=sideOf(w,n.id),s=warScore(w,side),days=G.day-w.
 function startPeaceSel(w,dir){if(!w)return;const side=sideOf(w,G.player);if(!side)return;
   if(w.la!==G.player&&w.ld!==G.player){feed('Only the war leaders can negotiate the full peace — ask for a separate peace instead.','warn',null,3500);return}closeModal();
   G.peaceSel={w,side,wasPaused:G.paused,brush:'annex'};G.paused=true;renderSpeed();G.sel.units.clear();renderUnitBar();closeLeft();peaceDir(dir||'demand')}
-function peaceDir(dir){const P=G.peaceSel,w=P.w;P.dir=dir;P.giver=dir==='demand'?OS(P.side):P.side;P.elig=new Set();for(const c of G.cities)if(citySide(w,c)===P.giver)P.elig.add(c.id);
+function peaceDir(dir){const P=G.peaceSel,w=P.w;P.dir=dir;P.giver=dir==='demand'?OS(P.side):P.side;P.elig=new Set();const T=claimTargets(w,P.giver);P.untouched=w[P.giver].filter(i=>!T.has(i)&&nat(i)?.alive);for(const c of G.cities)if(citySide(w,c)===P.giver&&T.has(cityNat(w,c)))P.elig.add(c.id);
   P.sel=new Set();P.pst=new Set();P.puppet=false;P.tre=0;P.res=0;P.rep=0;P.dem=0;renderPeaceBar()}
 function endPeaceSel(){if(!G.peaceSel)return;G.paused=G.peaceSel.wasPaused;G.peaceSel=null;$('#peacebar').classList.add('hidden');renderSpeed();G.mapDirty=true}
 function peaceToggle(ids){const P=G.peaceSel,st=P.brush==='state'&&P.dir==='demand',S=st?P.pst:P.sel,O=st?P.sel:P.pst,all=ids.every(id=>S.has(id));
@@ -131,8 +151,8 @@ function termNote(k,v){const P=G.peaceSel,pay=nat(leaderOf(P.w,P.giver));if(!v)r
 function peaceTerm(el){const P=G.peaceSel;if(!P)return;const k=el.dataset.pt,v=+el.value;P[k]=v/100;el.parentNode.querySelector('.tv').textContent=termNote(k,v);peacePred()}
 const peaceOffer=P=>({puppet:P.dir==='demand'&&P.puppet,state:P.dir==='demand'?[...P.pst]:[],tre:P.tre,res:P.res,rep:P.rep,dem:P.dem});
 function peacePred(){const P=G.peaceSel,el=$('#peacebar .ppred');if(!P||!el)return;const ids=[...P.sel],o=peaceOffer(P),other=leaderOf(P.w,OS(P.side));
-  const acc=aiAcceptDeal(other,P.w,P.dir,ids,o),force=P.dir==='demand'&&canForce(P.w,P.side),empty=!ids.length&&!o.puppet&&!o.state.length&&!o.tre&&!o.res&&!o.rep&&!o.dem;
-  el.className='ppred '+(acc?'g':'r');el.innerHTML=(acc?'They will likely accept.':'They will refuse this.')+(force?' <span class="g">But we can FORCE it.</span>':'')+(empty?' <span class="mut">(nothing selected = white peace)</span>':'')}
+  const ans=playerOfferAnswer(P,ids,o),acc=ans.ok,force=P.dir==='demand'&&canForce(P.w,P.side),empty=!ids.length&&!o.puppet&&!o.state.length&&!o.tre&&!o.res&&!o.rep&&!o.dem;
+  el.className='ppred '+(acc?'g':'r');el.innerHTML=(acc?'They will likely accept.':ans.lead&&ans.rf.length?`${ans.rf.map(i=>esc(nat(i).name)).join(', ')} will not give up the land asked of ${ans.rf.length>1?'them':'it'}.`:'They will refuse this.')+(force?' <span class="g">But we can FORCE it.</span>':'')+(empty?' <span class="mut">(nothing selected = white peace)</span>':'')}
 function renderPeaceBar(){const P=G.peaceSel,el=$('#peacebar');if(!P){el.classList.add('hidden');return}el.classList.remove('hidden');P.paths=null;
   const w=P.w,other=nat(leaderOf(w,OS(P.side))),ids=[...P.sel],me=leaderOf(w,P.side),dem=P.dir==='demand',tk=w[OS(P.giver)];
   const zones=new Map();if(dem)for(const id of ids){const c=G.cities[id],to=w[P.side].includes(c.owner)?c.owner:me;zones.set(to,(zones.get(to)||0)+1)}
@@ -140,6 +160,7 @@ function renderPeaceBar(){const P=G.peaceSel,el=$('#peacebar');if(!P){el.classLi
   const share=dealShare(w,P.giver,[...ids,...P.pst]),ps=new Set(ids.map(id=>G.cities[id].prov)),full=[...ps].filter(p=>G.provs[p].cities.every(id=>P.sel.has(id)||!P.elig.has(id))).length;
   el.innerHTML=`<div class="pbh">${flag(other,'sm')} <b>Peace with ${esc(other.name)}</b><div class="tseg pdir"><button class="${dem?'on':''}" onclick="peaceDir('demand')">Demand</button><button class="${dem?'':'on'}" onclick="peaceDir('concede')">Concede</button></div></div>
   <div class="plegend"><span><i style="background:#ff5050"></i>${dem?'Theirs':'Ours'}, not occupied</span><span><i style="background:#ffd640"></i>Occupied by ${dem?'our side':'them'}</span><span><i style="background:#50e66e"></i>${dem?'Demanded':'Conceded'}</span>${dem?'<span><i style="background:#b278ff"></i>Puppet state</span>':''}</div>
+  ${P.untouched&&P.untouched.length?`<div class="mut phelp">${dem?'Not claimable':'They cannot claim'}: ${P.untouched.map(i=>esc(nat(i).name)).join(', ')} (${dem?'we have':'they have'} not occupied ${P.untouched.length>1?'their':'its'} land or fought ${P.untouched.length>1?'their':'its'} troops)</div>`:''}
   <div class="mut phelp">Click or Shift-click a city or province to toggle it · <b>Shift+drag</b> a box to add · <b>Ctrl+drag</b> to remove · drag to pan · Esc to cancel</div>
   <div class="pbs"><div><b class="g">${ids.length}</b><small>cities ${dem?'demanded':'conceded'}</small></div><div><b>${full}</b><small>whole provinces</small></div>${dem?`<div><b class="pv">${P.pst.size}</b><small>puppet state</small></div>`:`<div><b class="y">${occ}</b><small>occupied by them</small></div>`}<div><b>${Math.round(share*100)}%</b><small>of ${dem?'their':'our'} land value</small></div></div>
   ${dem?`<div class="pbrush"><span class="mut">Selecting assigns to:</span><button class="${P.brush==='annex'?'on':''}" onclick="G.peaceSel.brush='annex';renderPeaceBar()">Annex</button><button class="pvb ${P.brush==='state'?'on':''}" onclick="G.peaceSel.brush='state';renderPeaceBar()" data-tip="Selected cities become a new nation loyal to ${esc(nat(me).name)} (a WW2-style protectorate)">Puppet state</button></div>`:''}
@@ -152,8 +173,8 @@ function renderPeaceBar(){const P=G.peaceSel,el=$('#peacebar');if(!P){el.classLi
 // A rejected offer keeps the negotiation open so it can be adjusted
 function peaceSend(force){const P=G.peaceSel;if(!P)return;const w=P.w,other=leaderOf(w,OS(P.side)),ids=[...P.sel],o=peaceOffer(P),recv=P.dir==='demand'?P.side:OS(P.side);
   if(force&&!(P.dir==='demand'&&canForce(w,P.side)))return;
-  if(force||aiAcceptDeal(other,w,P.dir,ids,o)){endPeaceSel();applyDeal(w,recv,ids,o);return}
-  feed(`${esc(nat(other).name)} rejected our peace offer. Ask for less, or keep fighting.`,'warn',null,4000);w.lastPeace=G.day}
+  const ans=force?null:playerOfferAnswer(P,ids,o);if(force||ans.ok){endPeaceSel();applyDeal(w,recv,ids,o);return}
+  feed(ans.lead?`${ans.rf.map(i=>esc(nat(i).name)).join(', ')} refused to give up ${ans.rf.length>1?'their':'its'} land. Ask for less of it, or keep fighting.`:`${esc(nat(other).name)} rejected our peace offer. Ask for less, or keep fighting.`,'warn',null,4000);w.lastPeace=G.day}
 // Map colours: one combined path per colour, rebuilt only when the selection changes
 const PCOL=['rgba(235,45,45,.55)','rgba(255,212,40,.62)','rgba(60,230,95,.7)','rgba(170,105,255,.7)'];
 function peacePaths(P){if(P.paths)return P.paths;const tk=new Set(P.w[OS(P.giver)]);

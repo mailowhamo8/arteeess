@@ -25,6 +25,9 @@ up to date unless the owner asks.
   released/returned. A nation that is only occupied during a war still exists until peace is signed.
 - The player's puppets do not auto-join wars the player declares; the player calls them in (Call to arms, they always
   accept, no cooldown). They still auto-defend the player. AI overlords still bring their puppets.
+- Peace deals: only the nation war was declared on can be made to give up land, plus other enemy-side members whose
+  land was occupied or whose troops were fought in that war. Each member whose land is in a deal must agree to its share
+  (a forced peace is imposed). AI-to-AI deals never take the player's land without asking, except by forced peace.
 - Nukes: no radiation/fallout effect; use a destruction meter on cities. Missiles look like regular units with a nuke icon.
 - UI uses drawn SVG icons (no emoji) and square corners, except city dots.
 
