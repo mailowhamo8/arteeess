@@ -30,6 +30,8 @@ up to date unless the owner asks.
   (a forced peace is imposed). AI-to-AI deals never take the player's land without asking, except by forced peace.
 - Regime change war goal: no land is taken; the winner installs its ideology and the loser becomes its ally (money,
   resources, reparations and disarmament allowed). Cheaper justification and smaller opinion/stability costs.
+- Formable nations (js/formables.js): proclaimed by holding each required nation's original capital or having it as a
+  puppet; once per world; required lands become cores and required puppets are folded in. The AI forms them too.
 - Nukes: no radiation/fallout effect; use a destruction meter on cities. Missiles look like regular units with a nuke icon.
 - UI uses drawn SVG icons (no emoji) and square corners, except city dots.
 

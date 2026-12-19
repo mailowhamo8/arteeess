@@ -3,7 +3,7 @@
    Each AI nation thinks once a week (aiTick) and moves armies every few days (aiArmies).
    Design goals: survive first, build friendships and rivalries slowly, only fight wars it can win,
    rest after wars, and rarely bother the player. */
-function aiTick(n){aiEconomy(n);aiRecruit(n);aiDiplo(n);aiWarMgmt(n);aiPuppets(n);aiAirDefense(n);aiBorderFix(n);releaseTick(n);aiIdentityTick(n)}
+function aiTick(n){aiEconomy(n);aiRecruit(n);aiDiplo(n);aiWarMgmt(n);aiPuppets(n);aiAirDefense(n);aiBorderFix(n);releaseTick(n);aiIdentityTick(n);aiFormables(n)}
 /* Reactions to bombing raids (weekly): every recently bombed city gets anti-air guns (an idle gun battery is sent there,
    otherwise one is bought, in the city itself if it is free), and a nation without enough fighters buys them at a base
    to intercept. Guns sent to guard a city stay there (aiArmies) until the raids have stopped for a month. */
