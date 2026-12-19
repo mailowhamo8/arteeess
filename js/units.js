@@ -225,11 +225,14 @@ function autoStep(){const byO=new Map();for(const u of G.units)if(!u.dead&&u.aut
     for(const u of list){if(u.autoT!=null&&(!nat(u.autoT).alive||!atWar(o,u.autoT))){u.autoT=null;u.autoFail=0}
       if(u.tc>=0||u.eng!=null||budget<=0||(u.autoFail||0)>G.day)continue;
       // a unit told to auto-capture one country only goes for that country's cities (at any distance)
-      const pool=u.autoT!=null?en.filter(c=>c.owner===u.autoT):en,lim=u.autoT!=null?Infinity:R2;
-      const cand=pool.map(c=>[c,wrapD(c.x-u.x)**2+(c.y-u.y)**2]).filter(a=>a[1]<lim).sort((a,b)=>a[1]-b[1]);if(!cand.length){u.autoFail=G.day+10;continue}
+      // a chosen target with no cities left (all occupied already) moves on to its war allies, then to any enemy nearby
+      let pool=u.autoT!=null?en.filter(c=>c.owner===u.autoT):en,lim=u.autoT!=null?Infinity:R2;u.autoWhy=null;
+      if(u.autoT!=null&&!pool.length){const w=warBetween(o,u.autoT),sd=w&&sideOf(w,u.autoT);pool=sd?en.filter(c=>w[sd].includes(c.owner)):[];if(!pool.length){pool=en;lim=R2}u.autoWhy='none';
+        if(o===G.player&&(G.autoNote||(G.autoNote={}))[u.autoT]!==G.day){G.autoNote[u.autoT]=G.day;if(!G.autoNoteT||G.day-G.autoNoteT>20){G.autoNoteT=G.day;feed(`${esc(nat(u.autoT).name)} holds no more cities. Units set to capture it move on to ${pool===en?'the nearest enemy cities':'its allies in the war'}.`,'warn',null,5000)}}}
+      const cand=pool.map(c=>[c,wrapD(c.x-u.x)**2+(c.y-u.y)**2]).filter(a=>a[1]<lim).sort((a,b)=>a[1]-b[1]);if(!cand.length){u.autoFail=G.day+10;u.autoWhy='far';continue}
       const free=cand.filter(([c])=>!claimed.has(c.id));
       for(const [c] of (free.length?free:cand).filter(([c])=>!(UNREACH.get(o*1e5+c.id)>G.day)).slice(0,3)){budget--;const p=findPath(o,u.x,u.y,c.x,c.y,o===G.player?120000:30000);if(p){u.path=p;u.tc=c.id;claimed.add(c.id);break}
-        UNREACH.set(o*1e5+c.id,G.day+15+((rnd()*10)|0))}if(u.tc<0)u.autoFail=G.day+10}}}
+        UNREACH.set(o*1e5+c.id,G.day+15+((rnd()*10)|0))}if(u.tc<0){u.autoFail=G.day+(o===G.player?4:10);u.autoWhy='unreach'}}}}
 // Cities an owner recently failed to find a route to (skipped by auto-capture for a couple of weeks)
 const UNREACH=new Map();
 
