@@ -5,7 +5,8 @@
 const SPEEDS=[0,1500,800,400,200,90];
 let last=performance.now(),lastUI=0;
 function loop(t){const dt=Math.min(250,t-last);last=t;
-  if(G.started&&!G.paused&&!G.modalOpen){const dd=Math.min(.6,dt/SPEEDS[G.speed]),steps=Math.max(1,Math.ceil(dd/.12));
+  if(MP.role==='guest')mpGuestFrame(dt);
+  else if(G.started&&!G.paused&&(!G.modalOpen||MP.role)){const dd=Math.min(.6,dt/SPEEDS[G.speed]),steps=Math.max(1,Math.ceil(dd/.12));
     for(let i=0;i<steps;i++){simUnits(dd/steps);G.t+=dd/steps}
     let k=0;while(G.t>=G.day+1&&k<2){dayTick();k++}if(G.t>G.day+1.5)G.t=G.day+1}
   if(G.cities.length){if(G.mapDirty||(G.camT&&t-G.camT>120))renderMapLayer();drawFrame()}

@@ -15,17 +15,17 @@ ICONP.nuke=new Path2D(UICON.nuke);
 G.msl=G.msl||[];G.msel=G.msel||new Set();G.blasts=G.blasts||[];G.fall=G.fall||[];
 const readyAt=c=>G.msl.filter(m=>m.st===0&&m.c===c.id);
 function syncNukes(){for(const n of G.nations)n.nukes=0;for(const m of G.msl)if(m.st===0&&nat(m.o))nat(m.o).nukes++}
-function addMissile(n,c){G.msl.push({id:G.nextId++,o:n.id,c:c.id,st:0,auto:false});syncNukes();if(n.id===G.player)feed(`${ico('rad')} A nuclear missile is ready at ${esc(c.name)}. Click its missile marker, then click a target.`,'warn',null,6000)}
+function addMissile(n,c){G.msl.push({id:G.nextId++,o:n.id,c:c.id,st:0,auto:false});syncNukes();if(isHuman(n.id)){pushP(n.id);try{feed(`${ico('rad')} A nuclear missile is ready at ${esc(c.name)}. Click its missile marker, then click a target.`,'warn',null,6000)}finally{popP()}}}
 // a silo city changing hands (or its silo destroyed) loses the missiles stored there
 function dropMissilesAt(c){const k=G.msl.filter(m=>m.st===0&&m.c===c.id&&m.o===G.player).length;if(!G.msl.some(m=>m.st===0&&m.c===c.id))return;if(!k)return;G.msl=G.msl.filter(m=>!(m.st===0&&m.c===c.id));for(const id of [...G.msel])if(!G.msl.some(m=>m.id===id))G.msel.delete(id);syncNukes();
   if(k)feed(`${k} nuclear missile${k>1?'s were':' was'} lost at ${esc(c.name)}.`,'warn',null,4000)}
 // Who would we hit at (x,y)?
 function targetOwner(x,y){const v=cellAt(x,y);if(v>=0)return G.provs[v].owner;const c=cityNear(x,y,NUKE_R);return c?c.owner:-1}
-function fireMissile(m,x,y){const o=nat(m.o),own=targetOwner(x,y);if(own<0||!atWar(m.o,own)){if(m.o===G.player)feed('Nuclear missiles can only be fired at land of a country we are at war with.','warn',null,3000);return false}
+function fireMissile(m,x,y){const o=nat(m.o),own=targetOwner(x,y);if(own<0||!atWar(m.o,own)){toP(m.o,()=>feed('Nuclear missiles can only be fired at land of a country we are at war with.','warn',null,3000));return false}
   const c=G.cities[m.c];x=wrapX(x);const dist=Math.hypot(wrapD(x-c.x),y-c.y);
   Object.assign(m,{st:1,sx:c.x,sy:c.y,tx:x,ty:y,t0:G.t,dur:clamp(dist/(40*S),.7,2.5)});G.msel.delete(m.id);syncNukes();sfx('launch');
-  const tc=cityNear(x,y,NUKE_R);if(m.o===G.player)feed(`${ico('rad')} Missile launched from ${esc(c.name)}${tc?` at ${esc(tc.name)}`:''}.`,'war',null,4000);
-  else if(own===G.player||friendly(G.player,own))feed(`${ico('rad')} <b>${esc(o.name)}</b> launched a nuclear missile${tc?` at <b>${esc(tc.name)}</b>`:''}!`,'war',null,8000);return true}
+  const tc=cityNear(x,y,NUKE_R);toP(m.o,()=>feed(`${ico('rad')} Missile launched from ${esc(c.name)}${tc?` at ${esc(tc.name)}`:''}.`,'war',null,4000));
+  for(const h of humans())if(h!==m.o&&(h===own||friendly(h,own)))inCtx(h,()=>feed(`${ico('rad')} <b>${esc(o.name)}</b> launched a nuclear missile${tc?` at <b>${esc(tc.name)}</b>`:''}!`,'war',null,8000));return true}
 // AI, the city panel's "Launch nuke" button and the old target mode: nearest ready missile of n at city c
 function launchNuke(n,c){if(!c||!atWar(n.id,c.owner))return;let best=null,bd=1e18;for(const m of G.msl){if(m.st||m.o!==n.id)continue;const s=G.cities[m.c],d=wrapD(s.x-c.x)**2+(s.y-c.y)**2;if(d<bd){bd=d;best=m}}if(best)fireMissile(best,c.x,c.y)}
 // sim step: missiles in flight land when their time is up
@@ -40,9 +40,9 @@ function nukeImpact(o,x,y){const N=nat(o),hitN=new Map();let main=null,bd=1e18;
   N.stability-=6;for(const m of G.nations)if(m.alive&&m.id!==o&&!hitN.has(m.id))addOp(m.id,o,-25,-8);
   G.blasts.push({x,y,t:performance.now()});sfx('nuke');G.mapDirty=true;
   const txt=`${ico('rad')} Nuclear detonation${main?` over <b>${esc(main.name)}</b>`:''}, fired by ${flag(N,'sm')} <b>${esc(N.name)}</b>.`;
-  if(o===G.player||hitN.has(G.player))feed(txt,'war',null,12000);else news(txt,[o,...hitN.keys()],'war',8000)}
+  for(const h of humans())inCtx(h,()=>{if(o===h||hitN.has(h))feed(txt,'war',null,12000);else news1(txt,[o,...hitN.keys()],'war',8000)})}
 // daily: auto-target missiles fire at the most populous enemy cities not already struck or targeted, one city each
-function autoNukes(){const by=new Map();for(const m of G.msl)if(m.st===0&&(m.auto||(m.o!==G.player&&m.aiAuto))){if(!by.has(m.o))by.set(m.o,[]);by.get(m.o).push(m)}
+function autoNukes(){const by=new Map();for(const m of G.msl)if(m.st===0&&(m.auto||(!isHuman(m.o)&&m.aiAuto))){if(!by.has(m.o))by.set(m.o,[]);by.get(m.o).push(m)}
   for(const [o,ms] of by){if(!nat(o).atWar)continue;const taken=new Set();for(const m of G.msl)if(m.st===1){const c=cityNear(m.tx,m.ty,.3*S);if(c)taken.add(c.id)}
     const tg=G.cities.filter(c=>atWar(o,c.owner)&&!taken.has(c.id)&&!(G.day-(c.nuked??-999)<60)).sort((a,b)=>b.upop-a.upop);let i=0;for(const m of ms){const c=tg[i++];if(!c)break;fireMissile(m,c.x,c.y)}}}
 

@@ -12,7 +12,7 @@ function startDispute(A,B){const k=tkey(A.id,B.id);if(G.disp[k])return;const cs=
   const city=cs.length?cs[(rnd()*cs.length)|0].name:'the frontier',why=DISPUTES[(rnd()*DISPUTES.length)|0].replace('{city}',city);
   G.disp[k]={until:G.day+180+((rnd()*540)|0),rate:.45+rnd()*.6,why};addTension(A.id,B.id,10);addOp(A.id,B.id,-6,-2);addOp(B.id,A.id,-6,-2);
   const txt=`${ico('warn')} A dispute over ${esc(why)} is souring relations between ${flag(A,'sm')} <b>${esc(A.name)}</b> and ${flag(B,'sm')} <b>${esc(B.name)}</b>.`;
-  if(A.id===G.player||B.id===G.player)feed(txt,'warn',null,7000);else if(Math.min(A.rank,B.rank)<40||nat(G.player)?.nbrs.has(A.id)||nat(G.player)?.nbrs.has(B.id))news(txt,[A.id,B.id],'warn',5000)}
+  for(const h of humans())inCtx(h,()=>{if(A.id===G.player||B.id===G.player)feed(txt,'warn',null,7000);else if(Math.min(A.rank,B.rank)<40||nat(G.player)?.nbrs.has(A.id)||nat(G.player)?.nbrs.has(B.id))news1(txt,[A.id,B.id],'warn',5000)});}
 const tkey=(a,b)=>a<b?a+'_'+b:b+'_'+a;
 const tension=(a,b)=>G.ten[tkey(a,b)]||0;
 function addTension(a,b,v){if(a===b||a<0||b<0)return;const k=tkey(a,b),x=clamp((G.ten[k]||0)+v,0,100);if(x<.5)delete G.ten[k];else G.ten[k]=x}
@@ -33,10 +33,10 @@ function incident(A,B,lost){let a=A,b=B;if(rnd()<.5){a=B;b=A}
   addOp(a.id,b.id,I.op,I.ob);addOp(b.id,a.id,I.op,I.ob);addTension(a.id,b.id,I.ten);if(I.f)I.f(a,b);
   const city=cs.length?cs[(rnd()*cs.length)|0].name:'';
   const txt=ico('warn')+' '+I.t.replace('{A}',`${flag(a,'sm')} <b>${esc(a.name)}</b>`).replace('{B}',`${flag(b,'sm')} <b>${esc(b.name)}</b>`).replace('{city}',`<b>${esc(city)}</b>`);
-  if(a.id===G.player||b.id===G.player)feed(txt,'war',null,7000);else if(Math.min(a.rank,b.rank)<30||nat(G.player)?.nbrs.has(a.id)||nat(G.player)?.nbrs.has(b.id))news(txt,[a.id,b.id],'warn',5000)}
+  for(const h of humans())inCtx(h,()=>{if(a.id===G.player||b.id===G.player)feed(txt,'war',null,7000);else if(Math.min(a.rank,b.rank)<30||nat(G.player)?.nbrs.has(a.id)||nat(G.player)?.nbrs.has(b.id))news1(txt,[a.id,b.id],'warn',5000)});}
 function summit(A,B){addTension(A.id,B.id,-25);addOp(A.id,B.id,12,3);addOp(B.id,A.id,12,3);
   const txt=`${ico('shake')} ${flag(A,'sm')} <b>${esc(A.name)}</b> and ${flag(B,'sm')} <b>${esc(B.name)}</b> held a summit and agreed to ease tensions.`;
-  if(A.id===G.player||B.id===G.player)feed(txt,'good',null,6000);else if(Math.min(A.rank,B.rank)<30)news(txt,[A.id,B.id],'good',4000)}
+  for(const h of humans())inCtx(h,()=>{if(A.id===G.player||B.id===G.player)feed(txt,'good',null,6000);else if(Math.min(A.rank,B.rank)<30)news1(txt,[A.id,B.id],'good',4000)});}
 function tensionTick(){if(!G.tenSeeded)seedTension();
   const lost=new Map();for(const c of G.cities)if(c.core!==c.owner&&!c.occ){const k=c.core*G.cap+c.owner;lost.set(k,(lost.get(k)||0)+1)}
   for(const A of G.nations){if(!A.alive||A.rebel)continue;for(const b of A.nbrs){if(b<=A.id)continue;const B=nat(b);if(!B||!B.alive||B.rebel)continue;
@@ -54,7 +54,7 @@ function tensionTick(){if(!G.tenSeeded)seedTension();
     if(G.deals.some(x=>(x.from===A.id&&x.to===b)||(x.from===b&&x.to===A.id)))d-=.15;               // trade calms things
     const ds=G.disp[tkey(A.id,b)];if(ds){if(G.day>ds.until)delete G.disp[tkey(A.id,b)];else d+=ds.rate}else if(rnd()<.002)startDispute(A,B);
     addTension(A.id,b,d);const t2=tension(A.id,b);
-    if(t2>55&&rnd()<.012&&b!==G.player&&A.id!==G.player){summit(A,B);delete G.disp[tkey(A.id,b)]}
+    if(t2>55&&rnd()<.012&&!isHuman(b)&&!isHuman(A.id)){summit(A,B);delete G.disp[tkey(A.id,b)]}
     else if(t2>22&&rnd()<(t2-22)/78*.04)incident(A,B)}}}
 // The hottest spots in the world (for the diplomacy tab)
 function hotSpots(k=6){return Object.entries(G.ten).filter(([,v])=>v>=35).sort((a,b)=>b[1]-a[1]).slice(0,k).map(([key,v])=>{const [a,b]=key.split('_').map(Number);return{a:nat(a),b:nat(b),v}}).filter(x=>x.a&&x.b&&x.a.alive&&x.b.alive&&!atWar(x.a.id,x.b.id))}

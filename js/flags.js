@@ -105,11 +105,11 @@ function nameOpts(n){const b=baseName(n),out=new Map();out.set(n.base,{why:'Orig
   for(const [nm,ide,req] of (HIST[n.iso2]||[])){const miss=(req||[]).filter(i=>!holdsNation(n,i));out.set(nm,{ideo:ide||null,hist:1,req,miss:miss.length?miss:null})}
   return[...out].map(([nm,o])=>({nm,...o}))}
 function renameNation(n,nm,quiet){nm=String(nm).trim().slice(0,48);if(!nm||nm===n.name)return;const old=n.name;n.base??=old;n.name=nm;G.mapDirty=true;
-  if(!quiet){const txt=`${flag(n,'sm')} <b>${esc(old)}</b> is now known as <b>${esc(nm)}</b>.`;if(n.id===G.player)feed(txt,'good',null,5000);else news(txt,[n.id],'',4000)}}
+  if(!quiet){const txt=`${flag(n,'sm')} <b>${esc(old)}</b> is now known as <b>${esc(nm)}</b>.`;if(isHuman(n.id)){pushP(n.id);try{feed(txt,'good',null,5000);}finally{popP()}}else news(txt,[n.id],'',4000)}}
 function setFlag(n,v){n.flagV=v&&v.p?v:null;BADGE&&BADGE.clear();G.mapDirty=true}
 
 /* ---- AI: restyle on a change of government, and occasionally take a historical name it has earned ---- */
-function restyleForIdeo(n,k){n.ideo0??=n.ideo;n.base??=n.name;if(n.id===G.player){feed(`New government: you can restyle our flag and name in the Politics tab.`,'good',null,5000);return}
+function restyleForIdeo(n,k){n.ideo0??=n.ideo;n.base??=n.name;if(isHuman(n.id)){pushP(n.id);try{feed(`New government: you can restyle our flag and name in the Politics tab.`,'good',null,5000);return}finally{popP()}}
   {const hf=histFlagFor(n,null,k);if(hf&&rnd()<.5)setFlag(n,{p:'hist',h:hf.k});else if(rnd()<.8)setFlag(n,ideoFlag(n,k))}
   if(rnd()<.75){const h=(HIST[n.iso2]||[]).filter(([nm,ide,req])=>ide===k&&!(req||[]).some(i=>!holdsNation(n,i)));
     const nm=h.length&&rnd()<.6?h[0][0]:k===n.ideo0?n.base:NAME_FORMS[k][rnd()<.7?0:Math.floor(rnd()*NAME_FORMS[k].length)].replace('{b}',baseName(n));renameNation(n,nm);

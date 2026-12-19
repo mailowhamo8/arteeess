@@ -17,9 +17,9 @@ function canRecruit(n,c,t){if(c.cp||underSiege(c))return c.cp?'City is being occ
 function recruit(n,c,t){const e=canRecruit(n,c,t);if(e)return e;if(t==='nuke'){n.money-=400;n.spent+=400;n.res.uranium-=10;n.res.electronics-=5;c.queue.push({k:'nuke',t,d:60,tot:60});return null}
   const U=UNITS[t],uc=uCost(n,t),ud=uDays(n,t);n.money-=uc;n.spent+=uc;n.manpower-=U.mp;for(const r in U.res)n.res[r]-=U.res[r];c.queue.push({k:'u',t,d:ud,tot:ud});return null}
 function queues(){for(const c of G.cities){const q=c.queue[0];if(!q||c.cp||(q.k!=='b'&&underSiege(c)))continue;if(--q.d>0)continue;c.queue.shift();const n=nat(c.owner);
-  if(q.k==='b'){c.b[q.t]++;if(c.owner===G.player)feed(`${BLD[q.t].n} completed in ${esc(c.name)}.`,'good',null,3500)}
+  if(q.k==='b'){c.b[q.t]++;if(isHuman(c.owner)){pushP(c.owner);try{feed(`${BLD[q.t].n} completed in ${esc(c.name)}.`,'good',null,3500)}finally{popP()}}}
   else if(q.k==='nuke')addMissile(n,c)
-  else{const U=UNITS[q.t],sp=U.naval?seaPointNear(c.x,c.y,4):[c.x+rr(-1,1),c.y+rr(-1,1)];if(sp)spawnUnit(c.owner,q.t,U.B,sp[0],sp[1],{sea:!!U.naval});if(c.owner===G.player)feed(`New ${U.n} (${fmtN(U.B)} ${U.lbl}) ready in ${esc(c.name)}.`,'good',null,2500)}}}
+  else{const U=UNITS[q.t],sp=U.naval?seaPointNear(c.x,c.y,4):[c.x+rr(-1,1),c.y+rr(-1,1)];if(sp)spawnUnit(c.owner,q.t,U.B,sp[0],sp[1],{sea:!!U.naval});if(isHuman(c.owner)){pushP(c.owner);try{feed(`New ${U.n} (${fmtN(U.B)} ${U.lbl}) ready in ${esc(c.name)}.`,'good',null,2500)}finally{popP()}}}}}
 function dailyEconomy(){const NS=G.nations;
   for(const n of NS){if(!n.alive)continue;n._inc=0;n._up=0;n._oil=0;n.cl=[];n.prod={};n.cons={};n.divs=0;n._men=0;n._mil=0;n.pop=0;n.coreTot=0;n.coreOwn=0;n.ucount={};n.fac={steel:[0,0],elec:[0,0],motor:[0,0],fert:[0,0]}}
   for(const c of G.cities){const n=NS[c.owner];n.cl.push(c);n.pop+=c.pop;const k=NS[c.core];if(k.alive){k.coreTot+=c.econ;if(c.owner===c.core)k.coreOwn+=c.econ}
@@ -70,12 +70,12 @@ function dailyPeople(){
     const s=n.support;s[n.ideo]+=.02;if(n.stability<40){s.aut+=.02;s.com+=.015}
     n.mods=n.mods.filter(m=>--m.days>0)}}
 function dailyJust(){for(const n of G.nations){if(!n.alive)continue;for(const k in n.just){const j=n.just[k],t=+k;if(!nat(t).alive||friendly(n.id,t)||atWar(n.id,t)){delete n.just[k];continue}
-  if(!j.ready){if(++j.p>=j.need){j.ready=true;j.done=G.day;if(n.id===G.player){feed(`War justified against ${flag(nat(t),'sm')} ${esc(nat(t).name)}. You may now declare war.`,'good');sfx('alert')}}}else if(G.day-j.done>365)delete n.just[k]}}}
+  if(!j.ready){if(++j.p>=j.need){j.ready=true;j.done=G.day;if(isHuman(n.id)){pushP(n.id);try{feed(`War justified against ${flag(nat(t),'sm')} ${esc(nat(t).name)}. You may now declare war.`,'good');sfx('alert')}finally{popP()}}}}else if(G.day-j.done>365)delete n.just[k]}}}
 function weeklyOpinions(){const N=G.nations.length,cap=G.cap;for(let a=0;a<N;a++){if(!G.nations[a].alive)continue;for(let b=0;b<N;b++){if(a===b)continue;const i=a*cap+b;G.op[i]+=(G.ob[i]-G.op[i])*.04}}
   for(const w of G.wars)for(const x of w.att)for(const y of w.def){addOp(x,y,-3);addOp(y,x,-3)}
   for(const f of G.factions)if(f.alive)for(const x of f.members)for(const y of f.members)if(x!==y)addOp(x,y,1);
   for(const d of G.deals){addOp(d.from,d.to,1);addOp(d.to,d.from,1)}}
 function monthly(){politicsTick();for(const n of G.nations){if(!n.alive)continue;n.spentLast=n.spent;n.spent=0;const s=n.support;
   if(n.ideo==='dem'&&G.day-n.lastElection>=1461){n.lastElection=G.day;s.dem+=rr(-8,6);const win=IK.slice().sort((a,b)=>s[b]-s[a])[0];
-    if(win!=='dem'&&s[win]>40)changeIdeo(n,win);else if(n.id===G.player)feed('Elections held — the democratic government was re-elected.','good')}
-  for(const k of IK)if(n.id===G.player&&k!==n.ideo&&s[k]>50&&n.stability<35&&rnd()<.3){changeIdeo(n,k);n.stability=30;const txt=`Revolution in ${flag(n,'sm')} ${esc(n.name)}.`;if(n.id===G.player)feed(txt,'war');else news(txt,[n.id],'war');break}}}
+    if(win!=='dem'&&s[win]>40)changeIdeo(n,win);else if(isHuman(n.id)){pushP(n.id);try{feed('Elections held — the democratic government was re-elected.','good')}finally{popP()}}}
+  for(const k of IK)if(isHuman(n.id)&&k!==n.ideo&&s[k]>50&&n.stability<35&&rnd()<.3){pushP(n.id);try{changeIdeo(n,k);n.stability=30;const txt=`Revolution in ${flag(n,'sm')} ${esc(n.name)}.`;if(n.id===G.player)feed(txt,'war');else news(txt,[n.id],'war');break}finally{popP()}}}}

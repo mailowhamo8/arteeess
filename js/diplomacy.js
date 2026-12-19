@@ -10,9 +10,9 @@ function aiAcceptAlliance(b,a){const B=nat(b);if(B.overlord>=0||B.rebel||B.allie
   return op(b,a)+(nat(a).ideo===B.ideo?10:-5)+(sharedEnemy(a,b)?25:0)+threatBonus-(nat(a).atWar?15:0)+(nat(a).str>B.str?8:0)>45}
 function proposeAlliance(a,b){const A=nat(a),B=nat(b);if(friendly(a,b)||atWar(a,b))return;
   const ok=()=>{A.allies.add(b);B.allies.add(a);addOp(a,b,10,5);addOp(b,a,10,5);news(`${flag(A,'sm')} ${esc(A.name)} and ${flag(B,'sm')} ${esc(B.name)} formed an alliance.`,[a,b],'good',5000)};
-  if(b===G.player){if(!canAskPlayer(a,'ally'))return;ask(`${flag(A,'sm')} <b>${esc(A.name)}</b> proposes an alliance.`,ok);return}
-  if(a===G.player){const left=cdLeft(A,'ally:'+b,60);if(left)return feed(`${esc(B.name)} will not consider another alliance offer for ${left} days.`,'warn')}
-  if(aiAcceptAlliance(b,a))ok();else if(a===G.player){setCD(A,'ally:'+b);feed(`${esc(B.name)} declined our alliance.`,'warn')}}
+  if(isHuman(b)){pushP(b);try{if(!canAskPlayer(a,'ally'))return;ask(`${flag(A,'sm')} <b>${esc(A.name)}</b> proposes an alliance.`,ok);return}finally{popP()}}
+  if(isHuman(a)){pushP(a);try{const left=cdLeft(A,'ally:'+b,60);if(left)return feed(`${esc(B.name)} will not consider another alliance offer for ${left} days.`,'warn')}finally{popP()}}
+  if(aiAcceptAlliance(b,a))ok();else if(isHuman(a)){pushP(a);try{setCD(A,'ally:'+b);feed(`${esc(B.name)} declined our alliance.`,'warn')}finally{popP()}}}
 function breakAlliance(a,b){nat(a).allies.delete(b);nat(b).allies.delete(a);addOp(b,a,-25,-5);news(`${esc(nat(a).name)} broke its alliance with ${esc(nat(b).name)}.`,[a,b],'warn',5000)}
 
 /* ---- Factions ---- */
@@ -22,8 +22,8 @@ function createFaction(a,name){const A=nat(a);if(A.faction>=0||A.overlord>=0)ret
   news(`${flag(A,'sm')} <b>${esc(A.name)}</b> founded the faction <b>${esc(nm)}</b>.`,[a],'good');for(const x of [...A.allies])inviteFaction(f.id,x)}
 function inviteFaction(fid,b){const f=G.factions[fid],B=nat(b);if(!f||!f.alive||B.faction>=0||B.overlord>=0||!B.alive||B.rebel)return;
   const ok=()=>facAddMember(f,b);
-  if(b===G.player){if(!canAskPlayer(f.leader,'faction'))return;ask(`${flag(nat(f.leader),'sm')} You are invited to join the faction <b>${esc(f.name)}</b>.`,ok);return}
-  if(op(b,f.leader)>38&&!f.members.some(m=>atWar(m,b)))ok();else if(f.leader===G.player)feed(`${esc(B.name)} declined to join.`,'warn')}
+  if(isHuman(b)){pushP(b);try{if(!canAskPlayer(f.leader,'faction'))return;ask(`${flag(nat(f.leader),'sm')} You are invited to join the faction <b>${esc(f.name)}</b>.`,ok);return}finally{popP()}}
+  if(op(b,f.leader)>38&&!f.members.some(m=>atWar(m,b)))ok();else if(isHuman(f.leader)){pushP(f.leader);try{feed(`${esc(B.name)} declined to join.`,'warn')}finally{popP()}}}
 function leaveFaction(i,quiet){const n=nat(i);if(n.faction<0)return;const f=G.factions[n.faction];n.faction=-1;if(!f)return;f.members=f.members.filter(m=>m!==i);
   if(!quiet&&f.alive&&n.alive)news(`${flag(n,'sm')} <b>${esc(n.name)}</b> left the faction <b>${esc(f.name)}</b>.`,[i,f.leader],'warn',5000);
   if(f.leader===i){if(f.members.length>=2)passLeadership(f,'leader left');else disbandFaction(f,'its leader left')}
@@ -55,11 +55,11 @@ function requestJoinFaction(b,fid){const f=G.factions[fid],B=nat(b);
   if(cdLeft(B,'fjoin:'+fid,FJOIN_CD))return`Asked recently — wait ${cdLeft(B,'fjoin:'+fid,FJOIN_CD)} days`;
   if(f.closed)return`${f.name} is not accepting members`;
   setCD(B,'fjoin:'+fid);
-  if(f.leader===G.player){if(!canAskPlayer(b,'faction'))return'busy';
-    ask(`${flag(B,'sm')} <b>${esc(B.name)}</b> asks to join your faction <b>${esc(f.name)}</b>.`,()=>facAddMember(f,b),()=>addOp(b,G.player,-8));return null}
+  if(isHuman(f.leader)){pushP(f.leader);try{if(!canAskPlayer(b,'faction'))return'busy';
+    ask(`${flag(B,'sm')} <b>${esc(B.name)}</b> asks to join your faction <b>${esc(f.name)}</b>.`,()=>facAddMember(f,b),()=>addOp(b,G.player,-8));return null}finally{popP()}}
   const s=facAcceptScore(f,b)+(b===G.player?0:rnd()*10-5);
   if(s>0){facAddMember(f,b);return null}
-  if(b===G.player)feed(`${esc(nat(f.leader).name)} turned down your request to join <b>${esc(f.name)}</b>.`,'warn',null,4000);
+  if(isHuman(b)){pushP(b);try{feed(`${esc(nat(f.leader).name)} turned down your request to join <b>${esc(f.name)}</b>.`,'warn',null,4000);}finally{popP()}}
   addOp(b,f.leader,-5);return'declined'}
 // Daily-ish housekeeping: dead members, wars between members, weak cohesion, solitary factions
 function factionTick(){for(const f of G.factions){if(!f.alive)continue;
@@ -68,7 +68,7 @@ function factionTick(){for(const f of G.factions){if(!f.alive)continue;
   if(f.members.length<2){f.alone=(f.alone||0)+7;if(f.alone>180){disbandFaction(f,'no one joined');continue}}else f.alone=0;
   // members fighting each other: the leader expels whichever side is not theirs (or the faction collapses)
   for(const a of f.members)for(const b of f.members)if(a<b&&atWar(a,b)){
-    if(a===f.leader||b===f.leader){const o=a===f.leader?b:a;if(f.leader!==G.player)kickFromFaction(f,o,'at war with the leader')}
+    if(a===f.leader||b===f.leader){const o=a===f.leader?b:a;if(!isHuman(f.leader))kickFromFaction(f,o,'at war with the leader')}
     else if(rnd()<.5)disbandFaction(f,'its members went to war with each other');break}
   if(!f.alive)continue;
   // friction (weekly): members of another ideology, crowded factions and a leader dragging everyone into wars wear down loyalty
@@ -82,7 +82,7 @@ function factionTick(){for(const f of G.factions){if(!f.alive)continue;
   const coh=others.reduce((s,m)=>s+op(m,f.leader),0)/others.length;f.coh=coh;
   if(coh<-5&&rnd()<.12){disbandFaction(f,'members lost faith in its leadership');continue}
   // a much stronger member may take over the leadership (AI leaders only)
-  if(f.leader!==G.player&&rnd()<.03){const top=others.reduce((a,b)=>nat(b).str>nat(a).str?b:a);if(top!==G.player&&nat(top).str>nat(f.leader).str*2&&op(top,f.leader)<30){
+  if(!isHuman(f.leader)&&rnd()<.03){const top=others.reduce((a,b)=>nat(b).str>nat(a).str?b:a);if(!isHuman(top)&&nat(top).str>nat(f.leader).str*2&&op(top,f.leader)<30){
     const old=f.leader;f.leader=top;addOp(old,top,-20);news(`${flag(nat(top),'sm')} <b>${esc(nat(top).name)}</b> took over the leadership of <b>${esc(f.name)}</b> from ${esc(nat(old).name)}.`,[top,old,...f.members],'warn',6000)}}}}
 
 /* ---- Puppets ---- */
@@ -97,11 +97,11 @@ function subjugationWill(b,a){const B=nat(b);if(B.atWar||B.faction>=0||B.rebel||
   let need=10+size*2;if(B.stability>60)need*=1.4;if(B.allies.size)need*=2;if(nat(a).ideo!==B.ideo)need*=1.3;
   return ratio>need&&op(b,a)>40}
 function requestSubjugation(a,b){const A=nat(a),B=nat(b);
-  const left=cdLeft(A,'subj:'+b,SUBJ_COOLDOWN);if(left){if(a===G.player)feed(`${esc(B.name)} will not hear another such demand for ${left} days.`,'warn');return}
+  const left=cdLeft(A,'subj:'+b,SUBJ_COOLDOWN);if(left){if(isHuman(a)){pushP(a);try{feed(`${esc(B.name)} will not hear another such demand for ${left} days.`,'warn');}finally{popP()}}return}
   setCD(A,'subj:'+b);
-  if(b===G.player){if(!canAskPlayer(a,'subj'))return;ask(`${flag(A,'sm')} <b>${esc(A.name)}</b> demands that we become their puppet.`,()=>setOverlord(B,a),()=>addOp(a,b,-15),'war');return}
+  if(isHuman(b)){pushP(b);try{if(!canAskPlayer(a,'subj'))return;ask(`${flag(A,'sm')} <b>${esc(A.name)}</b> demands that we become their puppet.`,()=>setOverlord(B,a),()=>addOp(a,b,-15),'war');return}finally{popP()}}
   if(subjugationWill(b,a))setOverlord(B,a);
-  else{addOp(b,a,-25,-8);if(a===G.player)feed(`${esc(B.name)} refused to give up its sovereignty.`,'warn')}}
+  else{addOp(b,a,-25,-8);if(isHuman(a)){pushP(a);try{feed(`${esc(B.name)} refused to give up its sovereignty.`,'warn')}finally{popP()}}}}
 const annexCost=t=>Math.round(nat(t).income*60+50);
 /* ---- Puppet management ----
    Tribute: low 10% / normal 20% / heavy 35% of the puppet's income. Heavy tribute erodes loyalty, low tribute builds it.
@@ -114,22 +114,22 @@ const integDays=t=>clamp(60+G.cities.filter(c=>c.owner===t).length*4,90,720);
 function canStartAnnex(a,t){const T=nat(t);if(T.overlord!==a)return'Not our puppet';if(T.integ)return'Already being annexed';const held=G.day-(T.puppetSince||0);
   if(held<ANNEX_DAYS)return`Must be our puppet for ${ANNEX_DAYS-held} more days`;if(loyalty(t)<20)return`Loyalty too low (${Math.round(loyalty(t))}, need 20)`;
   if(T.atWar)return'They are at war';if(nat(a).money<annexCost(t))return`Need $${fmt(annexCost(t))}`;return null}
-function startAnnex(a,t){const e=canStartAnnex(a,t);if(e){if(a===G.player)feed(e,'warn',null,2500);return}const T=nat(t);nat(a).money-=annexCost(t);
+function startAnnex(a,t){const e=canStartAnnex(a,t);if(e){if(isHuman(a)){pushP(a);try{feed(e,'warn',null,2500);}finally{popP()}}return}const T=nat(t);nat(a).money-=annexCost(t);
   T.integ={start:G.day,days:integDays(t)};addOp(t,a,-10);T.stability-=8;
-  const txt=`${flag(nat(a),'sm')} <b>${esc(nat(a).name)}</b> began annexing its puppet ${flag(T,'sm')} <b>${esc(T.name)}</b> (${T.integ.days} days).`;if(a===G.player)feed(txt,'',null,5000);else news(txt,[a,t],'warn',5000)}
-function cancelAnnex(t){const T=nat(t);if(!T.integ)return;T.integ=null;addOp(t,T.overlord,8);if(T.overlord===G.player)feed(`Annexation of ${esc(T.name)} called off.`,'',null,3000)}
+  const txt=`${flag(nat(a),'sm')} <b>${esc(nat(a).name)}</b> began annexing its puppet ${flag(T,'sm')} <b>${esc(T.name)}</b> (${T.integ.days} days).`;if(isHuman(a)){pushP(a);try{feed(txt,'',null,5000);}finally{popP()}}else news(txt,[a,t],'warn',5000)}
+function cancelAnnex(t){const T=nat(t);if(!T.integ)return;T.integ=null;addOp(t,T.overlord,8);if(isHuman(T.overlord)){pushP(T.overlord);try{feed(`Annexation of ${esc(T.name)} called off.`,'',null,3000)}finally{popP()}}}
 function releaseToOwner(a,t){const T=nat(t),F=T.carvedFrom!=null?nat(T.carvedFrom):null;if(T.overlord!==a||!F||!F.alive||atWar(a,F.id))return;
   for(const c of G.cities)if(c.owner===t){c.owner=F.id;c.core=F.id;c.queue=[];c.occ=null}for(const p of G.provs)if(p.owner===t){p.owner=F.id;p.core=F.id;p.integ=0}
   for(const u of G.units)if(u.owner===t){u.owner=F.id;if(u.cargo)for(const c of u.cargo)c.owner=F.id}addOp(F.id,a,45,15);for(const m of G.nations)if(m.alive&&m.id!==a&&op(m.id,F.id)>20)addOp(m.id,a,5);
-  const txt=`${flag(nat(a),'sm')} <b>${esc(nat(a).name)}</b> returned <b>${esc(T.name)}</b> to ${flag(F,'sm')} ${esc(F.name)}.`;if(a===G.player)feed(txt,'good',null,6000);else news(txt,[a,F.id],'good',5000);
+  const txt=`${flag(nat(a),'sm')} <b>${esc(nat(a).name)}</b> returned <b>${esc(T.name)}</b> to ${flag(F,'sm')} ${esc(F.name)}.`;if(isHuman(a)){pushP(a);try{feed(txt,'good',null,6000);}finally{popP()}}else news(txt,[a,F.id],'good',5000);
   T.overlord=-1;eliminate(t,F.id);G.mapDirty=G.bordersDirty=true}
 function setTribute(t,k){if(TRIB[k])nat(t).trib=k}
 // weekly: tribute shifts loyalty, annexations progress (or fail)
 function puppetTick(){for(const T of G.nations){if(!T.alive||T.overlord<0)continue;const L=T.overlord;
   addOp(T.id,L,TRIB[T.trib||'norm'][2]);
   if(T.integ){if(loyalty(T.id)<-10&&rnd()<.2){T.integ=null;const txt=`${flag(T,'sm')} <b>${esc(T.name)}</b> resisted annexation and declared independence from ${esc(nat(L).name)}!`;
-      if(L===G.player)feed(txt,'war',null,9000);else news(txt,[T.id,L],'war',6000);declareIndependence(T.id);continue}
-    if(G.day-T.integ.start>=T.integ.days){T.integ=null;const txt=`${flag(T,'sm')} <b>${esc(T.name)}</b> has been annexed by ${esc(nat(L).name)}.`;if(L===G.player)feed(txt,'good',null,6000);else news(txt,[T.id,L],'warn',5000);doAnnex(L,T.id)}}}}
+      if(isHuman(L)){pushP(L);try{feed(txt,'war',null,9000);}finally{popP()}}else news(txt,[T.id,L],'war',6000);declareIndependence(T.id);continue}
+    if(G.day-T.integ.start>=T.integ.days){T.integ=null;const txt=`${flag(T,'sm')} <b>${esc(T.name)}</b> has been annexed by ${esc(nat(L).name)}.`;if(isHuman(L)){pushP(L);try{feed(txt,'good',null,6000);}finally{popP()}}else news(txt,[T.id,L],'warn',5000);doAnnex(L,T.id)}}}}
 // AI overlords: annex loyal puppets eventually, ease up on restless ones, release hopeless ones
 function aiPuppets(n){for(const T of G.nations){if(!T.alive||T.overlord!==n.id||T.integ)continue;const loy=loyalty(T.id);
   if(loy<-20&&(T.trib||'norm')!=='low')T.trib='low';else if(loy>40&&(T.trib||'norm')==='low')T.trib='norm';
@@ -143,7 +143,7 @@ function doAnnex(a,t){const A=nat(a),T=nat(t);if(T.overlord!==a)return;
   for(const x of G.units)if(x.owner===t){x.owner=a;if(x.cargo)for(const c of x.cargo)c.owner=a}A.stability-=10;eliminate(t,a);G.bordersDirty=true}
 function releasePuppet(a,t,asAlly){const T=nat(t);if(T.overlord!==a)return;T.overlord=-1;T.integ=null;addOp(t,a,30,10);
   if(asAlly){nat(a).allies.add(t);T.allies.add(a)}
-  const txt=`${flag(T,'sm')} <b>${esc(T.name)}</b> was granted independence by ${esc(nat(a).name)}${asAlly?' and became an ally':''}.`;if(a===G.player)feed(txt,'good',null,5000);else news(txt,[a,t],'good',5000);G.mapDirty=true}
+  const txt=`${flag(T,'sm')} <b>${esc(T.name)}</b> was granted independence by ${esc(nat(a).name)}${asAlly?' and became an ally':''}.`;if(isHuman(a)){pushP(a);try{feed(txt,'good',null,5000);}finally{popP()}}else news(txt,[a,t],'good',5000);G.mapDirty=true}
 function declareIndependence(i){const n=nat(i),o=n.overlord;if(o<0)return;n.overlord=-1;n.integ=null;declareWar(i,o,'independence')}
 
 /* ---- Pressure ---- */
@@ -158,25 +158,25 @@ function sanctionJoinOdds(m,a,b){const M=nat(m),B=nat(b);if(M.allies.has(b)||(M.
 function spreadSanction(a,b){const A=nat(a),B=nat(b),joined=[],refused=[];
   for(const M of G.nations){if(!M.alive||M.id===a||M.id===b||M.sanc.has(b))continue;
     if(!(A.allies.has(M.id)||(A.faction>=0&&M.faction===A.faction)||M.overlord===a))continue;
-    if(M.id===G.player){if(canAskPlayer(a,'sanction'))ask(`${flag(A,'sm')} <b>${esc(A.name)}</b> asks us to join its sanctions on ${flag(B,'sm')} <b>${esc(B.name)}</b>. Joining cancels our trade with them and angers ${esc(B.name)}; refusing disappoints ${esc(A.name)}.`,()=>{toggleSanction(G.player,b,true);addOp(a,G.player,6)},()=>addOp(a,G.player,-5),'warn');continue}
+    if(isHuman(M.id)){pushP(M.id);try{if(canAskPlayer(a,'sanction'))ask(`${flag(A,'sm')} <b>${esc(A.name)}</b> asks us to join its sanctions on ${flag(B,'sm')} <b>${esc(B.name)}</b>. Joining cancels our trade with them and angers ${esc(B.name)}; refusing disappoints ${esc(A.name)}.`,()=>{toggleSanction(G.player,b,true);addOp(a,G.player,6)},()=>addOp(a,G.player,-5),'warn');continue}finally{popP()}}
     if(rnd()<sanctionJoinOdds(M.id,a,b)){toggleSanction(M.id,b,true);addOp(a,M.id,4);joined.push(M)}else refused.push(M)}
   if(!joined.length&&!refused.length)return;
   const txt=`${ico('ban')} ${flag(A,'sm')} <b>${esc(A.name)}</b>’s sanctions on ${esc(B.name)}: ${joined.length?`joined by ${joined.slice(0,8).map(m=>flag(m,'sm')+' '+esc(m.name)).join(', ')}${joined.length>8?` +${joined.length-8} more`:''}`:'no partners joined'}${refused.length?` · ${refused.length} declined`:''}.`;
-  if(a===G.player||b===G.player)feed(txt,joined.length?'good':'warn',null,7000);else if(joined.length)news(txt,[a,b],'warn',5000)}
+  if((isHuman(a)||isHuman(b)))forP([a,b],()=>{feed(txt,joined.length?'good':'warn',null,7000)});else if(joined.length)news(txt,[a,b],'warn',5000)}
 function fundRebels(a,b,amt){const A=nat(a),B=nat(b);if(A.money<amt)return feed('Not enough money.','warn');A.money-=amt;B.rp+=amt/(B.income*3+5)*4;B.funder=a;
-  if(rnd()<.3){addOp(b,a,-40,-10);if(b===G.player)feed(`Intelligence: ${esc(A.name)} is funding rebels in our country.`,'war');if(a===G.player)feed(`${esc(B.name)} discovered our funding of rebels.`,'warn')}
-  else if(a===G.player)feed(`Funds delivered to rebels in ${esc(B.name)}. Rebel pressure: ${B.rp.toFixed(1)}/10`,'good')}
+  if(rnd()<.3){addOp(b,a,-40,-10);if(isHuman(b)){pushP(b);try{feed(`Intelligence: ${esc(A.name)} is funding rebels in our country.`,'war');}finally{popP()}}if(isHuman(a)){pushP(a);try{feed(`${esc(B.name)} discovered our funding of rebels.`,'warn')}finally{popP()}}}
+  else if(isHuman(a)){pushP(a);try{feed(`Funds delivered to rebels in ${esc(B.name)}. Rebel pressure: ${B.rp.toFixed(1)}/10`,'good')}finally{popP()}}}
 function forcePeace(a,w){if(!w)return;const L=w.la,A=nat(a),Ln=nat(L),D=nat(w.ld);
   const refuse=()=>{addOp(a,L,-25);if(!A.just[L]&&!friendly(a,L)){A.just[L]={type:'conquest',p:0,need:15,ready:false,done:0};notifyJust(A,Ln,'conquest')}};
-  if(L===G.player){if(!canAskPlayer(a,'forcepeace'))return;ask(`${flag(A,'sm')} <b>${esc(A.name)}</b> demands we end our war against ${esc(D.name)} (white peace).`,()=>endWar(w,'def','white'),refuse,'war');return}
+  if(isHuman(L)){pushP(L);try{if(!canAskPlayer(a,'forcepeace'))return;ask(`${flag(A,'sm')} <b>${esc(A.name)}</b> demands we end our war against ${esc(D.name)} (white peace).`,()=>endWar(w,'def','white'),refuse,'war');return}finally{popP()}}
   if(A.str>coalitionStr(L,a)*1.1||op(L,a)>40){endWar(w,'def','white');addOp(w.ld,a,20,5);news(`${esc(A.name)} forced ${esc(Ln.name)} to make peace.`,[a,L],'good')}
-  else{if(a===G.player)feed(`${esc(Ln.name)} rejected our demand — we gained a casus belli.`,'warn');refuse()}}
+  else{if(isHuman(a)){pushP(a);try{feed(`${esc(Ln.name)} rejected our demand — we gained a casus belli.`,'warn');}finally{popP()}}refuse()}}
 
 // Gifts have diminishing returns: repeated gifts within a year matter less and less
 function gift(a,b){const A=nat(a),amt=Math.max(20,A.income*10);if(A.money<amt)return feed('Not enough money.','warn');A.money-=amt;nat(b).money+=amt;
   A.gifts=A.gifts||{};let g=A.gifts[b];if(!g||G.day-g.day>365)g={n:0,day:G.day};g.n++;g.day=G.day;A.gifts[b]=g;
   const v=12/(g.n*g.n);addOp(b,a,v,g.n===1?3:0);
-  if(a===G.player)feed(`Sent $${fmt(amt)} to ${esc(nat(b).name)} (opinion +${v.toFixed(1)}).`,'good',null,3000)}
+  if(isHuman(a)){pushP(a);try{feed(`Sent $${fmt(amt)} to ${esc(nat(b).name)} (opinion +${v.toFixed(1)}).`,'good',null,3000)}finally{popP()}}}
 
 function moveCapital(n,c){if(c.owner!==n.id||c.core!==n.id||n.capital===c.id)return;const cost=n.income*10;if(n.money<cost)return feed(`Need $${fmt(cost)}`,'warn');n.money-=cost;n.capital=n.origCap=c.id;n.stability-=15;feed(`Capital moved to ${esc(c.name)} (−15 stability).`,'warn');G.mapDirty=true}
 function launchNuke(n,c){if(n.nukes<1||!atWar(n.id,c.owner))return;n.nukes--;c.pop*=.6;c.upop*=.6;c.econ*=.5;for(const k in c.b)c.b[k]=0;
@@ -197,4 +197,4 @@ function uprising(n){if(G.nations.length>=G.cap)return;const capP=(G.cities[n.ca
   rebuildWarSet();expelUnits();
   spawnUnit(r.id,'inf',Math.round(Math.max(1,n.divs*.1+1)*4)*2500,c.x,c.y);n.funder=null;G.bordersDirty=true;
   const txt=`Rebellion: <b>${esc(r.name)}</b> rose up against ${flag(n,'sm')} ${esc(n.name)} in ${esc(c.name)}.`;
-  if(n.id===G.player){feed(txt,'war',null,12000);sfx('war')}else news(txt,[n.id],'war',5000)}
+  if(isHuman(n.id)){pushP(n.id);try{feed(txt,'war',null,12000);sfx('war')}finally{popP()}}else news(txt,[n.id],'war',5000)}

@@ -26,8 +26,8 @@ cv.addEventListener('contextmenu',e=>{e.preventDefault();if(!G.started||!G.sel.u
 cv.addEventListener('wheel',e=>{e.preventDefault();const nz=clamp(cam.z*Math.exp(-e.deltaY*.0015),minZoom(),40),bx=(e.clientX-cam.x)/cam.z,by=(e.clientY-cam.y)/cam.z;cam.z=nz;cam.x=e.clientX-bx*nz;cam.y=e.clientY-by*nz;normCam();camMoved()},{passive:false});
 addEventListener('resize',resize);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!G.started)return;
-  if(e.code==='Space'){e.preventDefault();G.paused=!G.paused;if(!G.paused&&!G.speed)G.speed=2;renderSpeed()}
-  else if(/^Digit[1-5]$/.test(e.code)){G.speed=+e.code.slice(5);G.paused=false;renderSpeed()}
+  if(e.code==='Space'){e.preventDefault();act('speed',{v:String(G.paused?(G.speed||2):0)})}
+  else if(/^Digit[1-5]$/.test(e.code)){act('speed',{v:e.code.slice(5)})}
   else if(e.key==='Escape'&&G.peaceSel){endPeaceSel()}
   else if(e.key==='Escape'){G.msel.clear();G.sel.units.clear();renderUnitBar();closeLeft();G.targetMode=null}
   else if(e.ctrlKey&&e.code==='KeyA'){e.preventDefault();for(const u of G.units)if(u.owner===G.player&&!u.dead)G.sel.units.add(u.id);renderUnitBar()}

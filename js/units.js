@@ -11,7 +11,7 @@ const unitPow=u=>uB(u)*UNITS[u.t].pw;
 const fmtN=v=>v<10&&v%1?(+v.toFixed(1))+'':v>=1e6?(v/1e6).toFixed(v>=1e7?0:1).replace(/\.0$/,'')+'M':v>=1e3?(v/1e3).toFixed(v>=1e4?0:1).replace(/\.0$/,'')+'K':Math.round(v)+'';
 const unitLabel=u=>fmtN(u.n)+' '+UNITS[u.t].n;
 function spawnUnit(owner,t,n,x,y,o){const u=Object.assign({id:G.nextId++,owner,t,n,x,y,path:[],tc:-1,auto:false,am:true,xp:0,eng:null,force:false,sea:!!UNITS[t].naval,face:1,dead:false},o);G.units.push(u);G.umap.set(u.id,u);return u}
-function killUnit(u){u.dead=true;G.sel.units.delete(u.id);if(u.cargo&&u.cargo.length&&u.owner===G.player&&uB(u)<.03)feed('A troop ship went down with everyone aboard.','war',null,4000)}
+function killUnit(u){u.dead=true;G.sel.units.delete(u.id);if(u.cargo&&u.cargo.length&&isHuman(u.owner)&&uB(u)<.03){pushP(u.owner);try{feed('A troop ship went down with everyone aboard.','war',null,4000)}finally{popP()}}}
 const unitById=id=>G.umap.get(id);
 function pruneUnits(){if(G.units.some(u=>u.dead)){G.units=G.units.filter(u=>!u.dead);G.umap=new Map(G.units.map(u=>[u.id,u]))}}
 
@@ -57,14 +57,14 @@ function findPath0(o,x0,y0,x1,y1,maxIt){const w=NAV.w,h=NAV.h,P=NAV.p;
 
 // Order a unit to walk to a point. byAI/auto orders keep auto-capture on; a manual order turns it off.
 // append=true (Shift+right-click) adds the leg after the current route instead of replacing it.
-function orderMove(u,x,y,keepAuto=false,append=false){const U=UNITS[u.t],it=u.owner===G.player?400000:60000;let p;
+function orderMove(u,x,y,keepAuto=false,append=false){const U=UNITS[u.t],it=isHuman(u.owner)?400000:60000;let p;
   x=wrapX(x);y=clamp(y,CY(0),CY(NAV.h-1));
   const st=append&&u.path.length?u.path[u.path.length-1]:[u.x,u.y],sx=st[0],sy=st[1];
   if(U.air)p=[[x,y]];
-  else if(U.naval){if(cellAt(x,y)!==-1){const q=seaPointNear(x,y,12);if(!q)return false;[x,y]=q}p=findPath(u.owner,sx,sy,x,y,u.owner===G.player?900000:150000,true)}
-  else{p=findPath(u.owner,sx,sy,x,y,it);if(!p&&u.owner===G.player){const q=nearestEnterable(u.owner,x,y,16);if(q){p=findPath(u.owner,sx,sy,q[0],q[1],it);if(p)u.blocked=1}}}if(!p)return false;
+  else if(U.naval){if(cellAt(x,y)!==-1){const q=seaPointNear(x,y,12);if(!q)return false;[x,y]=q}p=findPath(u.owner,sx,sy,x,y,isHuman(u.owner)?900000:150000,true)}
+  else{p=findPath(u.owner,sx,sy,x,y,it);if(!p&&isHuman(u.owner)){const q=nearestEnterable(u.owner,x,y,16);if(q){p=findPath(u.owner,sx,sy,q[0],q[1],it);if(p)u.blocked=1}}}if(!p)return false;
   if(append&&u.path.length){u.path=u.path.concat(p);u.wps=(u.wps||[]).concat([[x,y]]);if(!keepAuto){u.auto=false;u.tc=-1;u.strike=null;u.stk=null}return true}
-  u.wps=[[x,y]];u.path=p;u.rpl=0;u.capC=null;u.capSkip=u.owner===G.player&&!keepAuto?(cityNear(u.x,u.y,CAPR*1.5)||{}).id:-1;u.force=u.eng!=null;if(!keepAuto){u.auto=false;u.tc=-1;u.board=null;u.land=null;u.pend=null;u.strike=null;u.stk=null}return true}
+  u.wps=[[x,y]];u.path=p;u.rpl=0;u.capC=null;u.capSkip=isHuman(u.owner)&&!keepAuto?(cityNear(u.x,u.y,CAPR*1.5)||{}).id:-1;u.force=u.eng!=null;if(!keepAuto){u.auto=false;u.tc=-1;u.board=null;u.land=null;u.pend=null;u.strike=null;u.stk=null}return true}
 // Closest cell to (x,y) this owner may stand on (own/friendly/at-war land), for orders into closed borders
 function nearestEnterable(o,x,y,r){const w=NAV.w,c0=GX(x),r0=GY(y);let best=null,bd=1e9;
   for(let dr=-r;dr<=r;dr++)for(let dc=-r;dc<=r;dc++){const c=wrapC(c0+dc),q=r0+dr;if(q<0||q>=NAV.h)continue;const v=NAV.p[q*w+c];if(v<0||!passO(o,G.provs[v].owner))continue;const d=dc*dc+dr*dr;if(d<bd){bd=d;best=[CX(c),CY(q)]}}return best}
@@ -95,7 +95,7 @@ function embark(u,s){const free=shipCap(s)-cargoSlots(s);if(free<=1e-6)return fa
 // Units with a boarding order walk to their ship and climb aboard once within 1.2°
 function boardStep(){for(const u of G.units){if(u.dead||u.board==null)continue;const s=unitById(u.board);
   if(!s||!canCarry(s)||s.owner!==u.owner){u.board=null;continue}
-  if((s.x-u.x)**2+(s.y-u.y)**2<=(1.2*S)**2){if(embark(u,s)){if(u.owner===G.player)G.sel.units.delete(u.id)}else{u.board=null;u.path=[];if(u.owner===G.player)feed('The ship is full.','warn',null,2500)}}
+  if((s.x-u.x)**2+(s.y-u.y)**2<=(1.2*S)**2){if(embark(u,s)){if(isHuman(u.owner)){pushP(u.owner);try{G.sel.units.delete(u.id)}finally{popP()}}}else{u.board=null;u.path=[];if(isHuman(u.owner)){pushP(u.owner);try{feed('The ship is full.','warn',null,2500)}finally{popP()}}}}
   else if(!u.path.length&&!orderMove(u,s.x,s.y,true))u.board=null}}
 // Order land units to board a ship (they keep their selection until they are aboard)
 function orderBoard(list,s){let k=0;for(const u of list){if(UNITS[u.t].naval||UNITS[u.t].air)continue;u.board=s.id;u.auto=false;u.tc=-1;
@@ -104,11 +104,11 @@ function orderBoard(list,s){let k=0;for(const u of list){if(UNITS[u.t].naval||UN
 function beachNear(s,tx,ty,r=7){const w=NAV.w,c0=GX(s.x),r0=GY(s.y);let best=null,bd=1e18;
   for(let dr=-r;dr<=r;dr++)for(let dc=-r;dc<=r;dc++){const c=c0+dc,q=r0+dr;if(c<0||q<0||c>=w||q>=NAV.h)continue;const v=NAV.p[q*w+c];if(v<0||!passO(s.owner,G.provs[v].owner))continue;
     const x=CX(c),y=CY(q),d=(dc*dc+dr*dr)*40+(tx!=null?((x-tx)**2+(y-ty)**2)/(S*S):0);if(d<bd){bd=d;best=[x,y]}}return best}
-function unloadShip(s,tx,ty){if(!s.cargo||!s.cargo.length)return 0;const b=beachNear(s,tx,ty);if(!b){if(s.owner===G.player)feed('No beach within reach to land on — sail closer to the coast.','warn',null,3000);return 0}
+function unloadShip(s,tx,ty){if(!s.cargo||!s.cargo.length)return 0;const b=beachNear(s,tx,ty);if(!b){if(isHuman(s.owner)){pushP(s.owner);try{feed('No beach within reach to land on — sail closer to the coast.','warn',null,3000);}finally{popP()}}return 0}
   let k=0;for(const c of s.cargo){Object.assign(c,{x:b[0]+rr(-.15,.15)*S,y:b[1]+rr(-.15,.15)*S,sea:false,landT:G.t+1,path:[],dead:false});G.units.push(c);G.umap.set(c.id,c);k++;
-    if(tx!=null&&cellAt(tx,ty)>=0)c.pend=[tx,ty];if(s.owner!==G.player)c.auto=true}
+    if(tx!=null&&cellAt(tx,ty)>=0)c.pend=[tx,ty];if(!isHuman(s.owner))c.auto=true}
   const hostile=(()=>{const v=cellAt(b[0],b[1]);return v>=0&&atWar(s.owner,G.provs[v].owner)})();
-  if(s.owner===G.player)feed(hostile?'Our troops are storming the beach!':'Troops disembarked.',hostile?'war':'good',null,3000);
+  if(isHuman(s.owner)){pushP(s.owner);try{feed(hostile?'Our troops are storming the beach!':'Troops disembarked.',hostile?'war':'good',null,3000);}finally{popP()}}
   s.cargo=[];s.land=null;return k}
 // Ships that reached their landing point unload; landed troops start walking after a day on the beach
 function unloadStep(){for(const s of G.units){if(s.dead||!s.land||s.path.length)continue;unloadShip(s,s.land[0],s.land[1]);s.land=null}
@@ -126,9 +126,9 @@ function moveUnits(dd){
       if(d<=v){u.x=tx;u.y=ty;u.path.shift();if(u.wps&&u.wps.length&&Math.abs(wrapD(u.wps[0][0]-tx))<.01&&Math.abs(u.wps[0][1]-ty)<.01)u.wps.shift();v-=d}else{u.x+=dx/d*v;u.y+=dy/d*v;v=0}}
     u.x=wrapX(u.x);
     if(U.naval){const c=GX(u.x),r=GY(u.y),i=r*NAV.w+c;if(r<0||r>=NAV.h||!NAV.big[i]){u.x=ox;u.y=oy;const end=u.path[u.path.length-1];u.rpl=(u.rpl||0)+1;
-      const p=end&&u.rpl<=4&&findPath(u.owner,u.x,u.y,end[0],end[1],u.owner===G.player?900000:150000,true);u.path=p&&!(p.length===1&&u.rpl>2)?p:[]}else if(!u.path.length)u.rpl=0;u.sea=true}
+      const p=end&&u.rpl<=4&&findPath(u.owner,u.x,u.y,end[0],end[1],isHuman(u.owner)?900000:150000,true);u.path=p&&!(p.length===1&&u.rpl>2)?p:[]}else if(!u.path.length)u.rpl=0;u.sea=true}
     else if(!U.air){const pid=cellAt(u.x,u.y);if(pid>=0&&!passO(u.owner,G.provs[pid].owner)){u.x=ox;u.y=oy;const end=u.path[u.path.length-1];u.rpl=(u.rpl||0)+1;
-      const p=end&&u.rpl<=4&&findPath(u.owner,u.x,u.y,end[0],end[1],u.owner===G.player?400000:60000);u.path=p&&!(p.length===1&&u.rpl>2)?p:[]}else if(!u.path.length)u.rpl=0;
+      const p=end&&u.rpl<=4&&findPath(u.owner,u.x,u.y,end[0],end[1],isHuman(u.owner)?400000:60000);u.path=p&&!(p.length===1&&u.rpl>2)?p:[]}else if(!u.path.length)u.rpl=0;
       const ns=cellAt(u.x,u.y)===-1;if(ns!==!!u.sea&&u.path.length){u.embT=G.t+(ns?.5:.3)}u.sea=ns}
     if(U.cap&&!u.sea&&u.path.length){const c=cityNear(u.x,u.y,CAPR);if(c&&c.id!==u.capSkip&&atWar(u.owner,c.owner)){u.capC=c.id;u.capT=G.t}}
     if(!u.path.length)u.force=false}}
@@ -151,7 +151,7 @@ function combat(dd){const dmg=new Map(),dmgBy=new Map();let pb=false;
   for(const [e,a] of dmg){if(e.dead)continue;e.hitT=G.t;const E=UNITS[e.t];const loss=Math.min(uB(e)*.5,a*K_DMG*dd/(E.hp*defMul(e)));
     const fr=loss/Math.max(uB(e),1e-9);let men=loss*E.mp;e.n-=loss*E.B;casualties(nat(e.owner),loss*E.mp);if(e.cargo)for(const c of e.cargo){men+=unitMen(c)*fr;casualties(nat(c.owner),unitMen(c)*fr);c.n*=1-fr}
     const cw=warBetween(e.owner,dmgBy.get(e));if(cw){cw.cas=cw.cas||{};cw.cas[e.owner]=(cw.cas[e.owner]||0)+men}
-    if(e.n<E.B*.02){killUnit(e);const shot=E.air&&e.flak===G.day;if(e.owner===G.player)feed(shot?`Our bombers were shot down by anti-air fire.`:`Our ${UNITS[e.t].n.toLowerCase()} were destroyed.`,'war',null,3000);else if(shot&&dmgBy.get(e)===G.player)feed(`Our air defences shot down ${esc(nat(e.owner).name)}'s bombers.`,'good',null,3000)}}
+    if(e.n<E.B*.02){killUnit(e);const shot=E.air&&e.flak===G.day;toP(e.owner,()=>feed(shot?`Our bombers were shot down by anti-air fire.`:`Our ${UNITS[e.t].n.toLowerCase()} were destroyed.`,'war',null,3000));if(shot)toP(dmgBy.get(e),()=>feed(`Our air defences shot down ${esc(nat(e.owner).name)}'s bombers.`,'good',null,3000))}}
   if(pb&&performance.now()-lastBattleSfx>4000){lastBattleSfx=performance.now();sfx('battle')}}
 // City destruction (0-100, as in Rise of Nations): cuts the city's income by up to 80% and stops its growth until rebuilt
 const BOMBARD={bomb:5,art:1.6,bb:2.5,cru:1};
@@ -198,19 +198,19 @@ function capture(c,by){dropMissilesAt(c);
   if(!c.occ)c.occ={w:w?w.id:-1,from:prev};else if(c.occ.from===nw||c.core===nw)c.occ=null;
   c.owner=nw;c.cp=null;c.queue=[];G.capSet.delete(c);G.mapDirty=true;
   const Pn=nat(prev);
-  if(Pn.capital===c.id){relocateCapital(Pn);Pn.stability-=12;if(prev===G.player)feed(`Our capital ${esc(c.name)} has fallen. The government relocated.`,'war')}
-  if(nw===G.player){sfx('capture');if(Pn.capital===c.id||c.upop>1e6)feed(`We captured ${esc(c.name)}.`,'good',null,4000)}
-  else if(prev===G.player&&c.upop>3e5)feed(`${esc(c.name)} was captured by ${esc(nat(nw).name)}.`,'war',null,5000);
+  if(Pn.capital===c.id){relocateCapital(Pn);Pn.stability-=12;toP(prev,()=>feed(`Our capital ${esc(c.name)} has fallen. The government relocated.`,'war'))}
+  toP(nw,()=>{sfx('capture');if(Pn.capital===c.id||c.upop>1e6)feed(`We captured ${esc(c.name)}.`,'good',null,4000)});
+  if(c.upop>3e5)toP(prev,()=>feed(`${esc(c.name)} was captured by ${esc(nat(nw).name)}.`,'war',null,5000));
   updateProv(G.provs[c.prov],w);
   // No automatic capitulation (as in Rise of Nations): wars end only through a peace deal or a forced peace
   // A nation that loses every city while at war is NOT removed: its government fights on in exile until a peace deal is signed
-  if(!G.cities.some(x=>x.owner===prev)){if(Pn.rebel||!Pn.atWar)eliminate(prev,nw);else if(nw===G.player||friendly(G.player,nw))feed(`${flag(Pn,'sm')} <b>${esc(Pn.name)}</b> is fully occupied. The war goes on until you negotiate peace.`,'good',null,7000)}
+  if(!G.cities.some(x=>x.owner===prev)){if(Pn.rebel||!Pn.atWar)eliminate(prev,nw);else for(const h of humans())if(h===nw||friendly(h,nw))inCtx(h,()=>feed(`${flag(Pn,'sm')} <b>${esc(Pn.name)}</b> is fully occupied. The war goes on until you negotiate peace.`,'good',null,7000))}
 }
 // A province changes owner once every city in it is held by the same nation
 function updateProv(p,w){const o=G.cities[p.cities[0]].owner;if(o===p.owner)return;for(const id of p.cities)if(G.cities[id].owner!==o)return;
   const prev=p.owner;p.owner=o;if(o===p.core||(p.occ&&p.occ.from===o))p.occ=null;else if(!p.occ)p.occ={w:w?w.id:-1,from:prev};
   G.bordersDirty=true;G.mapDirty=true;
-  if(o===G.player)feed(`Province <b>${esc(p.name)}</b> is now under our control.`,'good',null,2500);else if(prev===G.player)feed(`We lost control of <b>${esc(p.name)}</b>.`,'war',null,3000)}
+  if(isHuman(o)){pushP(o);try{feed(`Province <b>${esc(p.name)}</b> is now under our control.`,'good',null,2500);}finally{popP()}}else if(isHuman(prev)){pushP(prev);try{feed(`We lost control of <b>${esc(p.name)}</b>.`,'war',null,3000)}finally{popP()}}}
 function syncProvCities(p){for(const id of p.cities){const c=G.cities[id];c.owner=p.owner;c.core=p.core;c.occ=null;c.cp=null}}
 function relocateCapital(n){let best=null;for(const c of G.cities)if(c.owner===n.id&&(!best||(c.core===n.id)>(best.core===n.id)||c.upop>best.upop&&(c.core===n.id)===(best.core===n.id)))best=c;n.capital=best?best.id:-1}
 
@@ -219,20 +219,20 @@ function autoStep(){const byO=new Map();for(const u of G.units)if(!u.dead&&u.aut
   for(const [o,list] of byO){const en=G.cities.filter(c=>c.owner!==o&&atWar(o,c.owner));
     const claimed=new Set();
     for(const u of list){if(u.tc<0)continue;const c=G.cities[u.tc];if(atWar(o,c.owner)&&(u.path.length||cityNear(u.x,u.y,CAPR)===c))claimed.add(c.id);else{if(!atWar(o,c.owner))u.path=[];u.tc=-1}}
-    if(!en.length)continue;let budget=o===G.player?14:6;
+    if(!en.length)continue;let budget=isHuman(o)?14:6;
     // auto-capture only looks for cities within reach (~25° for the AI, ~40° for the player); a unit whose searches all fail rests 10 days
-    const R2=(o===G.player?40:25)**2*S*S;
+    const R2=(isHuman(o)?40:25)**2*S*S;
     for(const u of list){if(u.autoT!=null&&(!nat(u.autoT).alive||!atWar(o,u.autoT))){u.autoT=null;u.autoFail=0}
       if(u.tc>=0||u.eng!=null||budget<=0||(u.autoFail||0)>G.day)continue;
       // a unit told to auto-capture one country only goes for that country's cities (at any distance)
       // a chosen target with no cities left (all occupied already) moves on to its war allies, then to any enemy nearby
       let pool=u.autoT!=null?en.filter(c=>c.owner===u.autoT):en,lim=u.autoT!=null?Infinity:R2;u.autoWhy=null;
       if(u.autoT!=null&&!pool.length){const w=warBetween(o,u.autoT),sd=w&&sideOf(w,u.autoT);pool=sd?en.filter(c=>w[sd].includes(c.owner)):[];if(!pool.length){pool=en;lim=R2}u.autoWhy='none';
-        if(o===G.player&&(G.autoNote||(G.autoNote={}))[u.autoT]!==G.day){G.autoNote[u.autoT]=G.day;if(!G.autoNoteT||G.day-G.autoNoteT>20){G.autoNoteT=G.day;feed(`${esc(nat(u.autoT).name)} holds no more cities. Units set to capture it move on to ${pool===en?'the nearest enemy cities':'its allies in the war'}.`,'warn',null,5000)}}}
+        if(isHuman(o)&&(G.autoNote||(G.autoNote={}))[u.autoT]!==G.day){pushP(o);try{G.autoNote[u.autoT]=G.day;if(!G.autoNoteT||G.day-G.autoNoteT>20){G.autoNoteT=G.day;feed(`${esc(nat(u.autoT).name)} holds no more cities. Units set to capture it move on to ${pool===en?'the nearest enemy cities':'its allies in the war'}.`,'warn',null,5000)}}finally{popP()}}}
       const cand=pool.map(c=>[c,wrapD(c.x-u.x)**2+(c.y-u.y)**2]).filter(a=>a[1]<lim).sort((a,b)=>a[1]-b[1]);if(!cand.length){u.autoFail=G.day+10;u.autoWhy='far';continue}
       const free=cand.filter(([c])=>!claimed.has(c.id));
-      for(const [c] of (free.length?free:cand).filter(([c])=>!(UNREACH.get(o*1e5+c.id)>G.day)).slice(0,3)){budget--;const p=findPath(o,u.x,u.y,c.x,c.y,o===G.player?120000:30000);if(p){u.path=p;u.tc=c.id;claimed.add(c.id);break}
-        UNREACH.set(o*1e5+c.id,G.day+15+((rnd()*10)|0))}if(u.tc<0){u.autoFail=G.day+(o===G.player?4:10);u.autoWhy='unreach'}}}}
+      for(const [c] of (free.length?free:cand).filter(([c])=>!(UNREACH.get(o*1e5+c.id)>G.day)).slice(0,3)){budget--;const p=findPath(o,u.x,u.y,c.x,c.y,isHuman(o)?120000:30000);if(p){u.path=p;u.tc=c.id;claimed.add(c.id);break}
+        UNREACH.set(o*1e5+c.id,G.day+15+((rnd()*10)|0))}if(u.tc<0){u.autoFail=G.day+(isHuman(o)?4:10);u.autoWhy='unreach'}}}}
 // Cities an owner recently failed to find a route to (skipped by auto-capture for a couple of weeks)
 const UNREACH=new Map();
 
@@ -255,4 +255,4 @@ function expelUnits(){for(const u of G.units){if(u.dead||UNITS[u.t].air)continue
 // or back to one of their nation's ports; with neither nearby they are scrapped
 function strandedShips(){for(const u of G.units){if(u.dead||!UNITS[u.t].naval)continue;const i=GY(u.y)*NAV.w+GX(u.x);if(NAV.big[i])continue;
   let sp=seaPointNear(u.x,u.y,16);if(!sp){const c=G.cities.find(c=>c.owner===u.owner&&c.coast&&c.b.port);if(c)sp=seaPointNear(c.x,c.y,4)}
-  if(sp){u.x=sp[0];u.y=sp[1];u.path=[];u.eng=null}else{if(u.owner===G.player)feed(`Our ${UNITS[u.t].n.toLowerCase()} stranded inland were scrapped.`,'war',null,3000);killUnit(u)}}pruneUnits()}
+  if(sp){u.x=sp[0];u.y=sp[1];u.path=[];u.eng=null}else{if(isHuman(u.owner)){pushP(u.owner);try{feed(`Our ${UNITS[u.t].n.toLowerCase()} stranded inland were scrapped.`,'war',null,3000);}finally{popP()}}killUnit(u)}}pruneUnits()}

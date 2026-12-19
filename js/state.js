@@ -9,6 +9,24 @@ const G={day:0,t:0,speed:2,paused:true,player:-1,nations:[],cities:[],provs:[],c
  mkt:Object.fromEntries(RES.map(r=>[r,1])),cap:0,op:null,ob:null,worldInc:1,targetMode:null,startSel:-1,
  lastAsk:{},pendingAsks:0,capSet:new Set(),uhash:new Map(),umap:new Map()};
 let warSet=new Set();
+
+/* ---- Humans and the player context ----
+   G.hum holds every human-controlled nation: in single-player just G.player; in multiplayer the host and each guest.
+   G.player is always "the nation whose point of view the code is running from". On a guest's machine it is the guest's
+   nation; on the host it is the host's nation, except while the host runs something for another human: inCtx(id,fn)
+   switches G.player (and that human's UI state: selection, open dialogs, pending prompts) to id, so the existing
+   player-only code paths (prompts, notifications, ownership checks) apply to that human unchanged. Anything shown on
+   screen inside a guest's context is sent to that guest instead (js/mp.js). */
+const MP={role:null,me:-1};
+G.hum=new Set();
+const isHuman=i=>i>=0&&(i===G.player||G.hum.has(i));
+const humans=()=>{if(MP.role==='guest')return G.player>=0?[G.player]:[];const s=new Set(G.hum);if(G.player>=0&&!MP.role)s.add(G.player);return[...s].filter(i=>nat(i)&&nat(i).alive)};
+const PST=[];
+function pushP(id){PST.push(G.player);if(id!==G.player){const f=G.player;G.player=id;if(MP.role)mpSwap(f,id,false)}}
+function popP(){const p=PST.pop();if(p!==G.player){const f=G.player;G.player=p;if(MP.role)mpSwap(f,p,true)}}
+function inCtx(id,fn){if(MP.role==='guest'&&id!==G.player)return;pushP(id);try{return fn()}finally{popP()}}
+const toP=(id,fn)=>isHuman(id)?inCtx(id,fn):undefined;
+function forP(ids,fn){const seen=new Set();for(const i of ids)if(isHuman(i)&&!seen.has(i)){seen.add(i);inCtx(i,fn)}}
 const nat=i=>G.nations[i];
 const wkey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 const atWar=(a,b)=>a!==b&&warSet.has(wkey(a,b));
@@ -44,6 +62,7 @@ function canAskPlayer(from,kind){
   G.lastAsk[kind]=G.day;setCD(n,'ask:'+kind);return true}
 
 // World news: shown as a notification only if it touches the player, a neighbour or a major power; otherwise just logged.
-function news(html,ids,cls='',ttl=6000){const p=G.player,me=p>=0?nat(p):null;
+function news(html,ids,cls='',ttl=6000){const hs=humans();if(!hs.length)return news1(html,ids,cls,ttl);for(const h of hs)inCtx(h,()=>news1(html,ids,cls,ttl))}
+function news1(html,ids,cls='',ttl=6000){const p=G.player,me=p>=0?nat(p):null;
   const show=ids.some(i=>i===p||(me&&me.nbrs.has(i))||(nat(i)&&nat(i).rank<12));
   if(show)feed(html,cls,null,ttl);else logOnly(html)}

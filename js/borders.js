@@ -68,7 +68,7 @@ function applyBorderFix(a,b,deal){const touched=new Set();
   fixProvOwners(touched);addOp(a,b,8);addOp(b,a,8);addTension(a,b,-15);
   const n=deal.ps.reduce((s,x)=>s+x.ids.length,0),A=nat(a),B=nat(b);
   const txt=`${ico('map')} Border agreement: ${flag(A,'sm')} <b>${esc(A.name)}</b> and ${flag(B,'sm')} <b>${esc(B.name)}</b> redraw their border (${n} cit${n>1?'ies':'y'} change hands${deal.pay>0?`, ${esc(nat(deal.payer).name)} pays $${fmt(deal.pay)}`:''}).`;
-  if(a===G.player||b===G.player)feed(txt,'good',null,7000);else news(txt,[a,b],'good',5000)}
+  if((isHuman(a)||isHuman(b)))forP([a,b],()=>{feed(txt,'good',null,7000)});else news(txt,[a,b],'good',5000)}
 
 // everyone we could tidy a border with: province neighbours, plus anyone holding cities inside our provinces or owning
 // provinces where we hold cities (those enclaves often do not touch at province level, so are not "neighbours")
@@ -86,8 +86,8 @@ function aiBorderFix(n){if(n.atWar||rnd()>.3||G.day-(n.bfT??-999)<60)return;
       // bundle the stranded bits both sides accept one by one, but keep each agreement small
       for(let m=Math.min(good.length,3);m>0&&!deal;m--){const d=bfBalance({ps:good.slice(0,m)},n.id,t);if(both(d))deal=d}}
     if(!deal)continue;n.bfT=G.day;
-    if(t===G.player){if(!canAskPlayer(n.id,'border'))return;
-      ask(`${flag(n,'sm')} <b>${esc(n.name)}</b> proposes a <b>border fix</b>:<br>${bfListHTML(deal,G.player)}`,()=>{T.bfT=G.day;applyBorderFix(n.id,t,deal)},()=>addOp(n.id,t,-3),'warn');return}
+    if(isHuman(t)){pushP(t);try{if(!canAskPlayer(n.id,'border'))return;
+      ask(`${flag(n,'sm')} <b>${esc(n.name)}</b> proposes a <b>border fix</b>:<br>${bfListHTML(deal,G.player)}`,()=>{T.bfT=G.day;applyBorderFix(n.id,t,deal)},()=>addOp(n.id,t,-3),'warn');return}finally{popP()}}
     if(bfAccepts(t,deal,n.id)){T.bfT=G.day;applyBorderFix(n.id,t,deal)}return}}
 
 /* ---- player dialog ---- */
@@ -139,15 +139,15 @@ function releaseNation(holder,t,puppet,ideo,only){const H=nat(holder),T=nat(t);l
   addOp(t,holder,back?25:40,back?8:15);addOp(holder,t,15,5);for(const m of G.nations)if(m.alive&&m.id!==holder&&m.id!==t)addOp(m.id,holder,3);
   if(puppet&&!back)setOverlord(T,holder);
   if(!back&&ideo&&IDEO[ideo]&&T.ideo!==ideo){T.ideo0??=T.ideo;T.base??=T.name;T.ideo=ideo;T.support[ideo]=Math.max(T.support[ideo]||0,60);setFlag(T,ideoFlag(T,ideo));if(rnd()<.6)renameNation(T,NAME_FORMS[ideo][0].replace('{b}',baseName(T)),true)}
-  if(holder===G.player)H.stability=Math.min(100,H.stability+2);rebuildWarSet();G.mapDirty=true;G.bordersDirty=true;
+  if(isHuman(holder))H.stability=Math.min(100,H.stability+2);rebuildWarSet();G.mapDirty=true;G.bordersDirty=true;
   const txt=`${ico('flag')} ${flag(H,'sm')} <b>${esc(H.name)}</b> ${back?'returned':'released'} ${cs.length} cit${cs.length>1?'ies':'y'} ${back?'to':'as'} ${flag(T,'sm')} <b>${esc(T.name)}</b>${!back?(puppet?' (a puppet state)':' (independent)')+' · '+IDEO[T.ideo].n:''}.`;
-  if(holder===G.player||t===G.player)feed(txt,'good',null,7000);else news(txt,[holder,t],'good',5000);return true}
+  if((isHuman(holder)||isHuman(t)))forP([holder,t],()=>{feed(txt,'good',null,7000)});else news(txt,[holder,t],'good',5000);return true}
 function releaseProvince(holder,pid,puppet,ideo){return releaseLand(holder,G.provs[pid].cities,puppet,ideo)}
 function releaseLand(holder,list,puppet,ideo){const H=nat(holder),ids=list.filter(id=>{const c=G.cities[id];return c.owner===holder&&!c.occ&&!c.cp});
   if(!ids.length||ids.includes(H.capital))return false;const r=makePuppetState(ids,holder,holder,!puppet,ideo);const p=G.provs[G.cities[ids[0]].prov],np=new Set(ids.map(id=>G.cities[id].prov)).size;
   G.op[r.id*G.cap+holder]=G.ob[r.id*G.cap+holder]=puppet?45:30;G.op[holder*G.cap+r.id]=G.ob[holder*G.cap+r.id]=25;r.carvedFrom=null;
   const txt=`${ico('flag')} ${flag(H,'sm')} <b>${esc(H.name)}</b> released ${np>1?np+' provinces':esc(p.name)} as ${flag(r,'sm')} <b>${esc(r.name)}</b>${puppet?' (a puppet state)':''} · ${IDEO[r.ideo].n}.`;
-  if(holder===G.player)feed(txt,'good',null,7000);else news(txt,[holder,r.id],'good',5000);return r}
+  if(isHuman(holder)){pushP(holder);try{feed(txt,'good',null,7000);}finally{popP()}}else news(txt,[holder,r.id],'good',5000);return r}
 
 // how cut off a group of held cities is from the holder: share of them outside the holder's main landmass, and distance
 function holdInfo(i,ids){const capP=G.cities[nat(i).capital]?.prov,main=new Set();for(const comp of landComps(i))if(comp.some(p=>p.id===capP))for(const p of comp)main.add(p.id);
@@ -174,7 +174,7 @@ function releaseTick(n){if(n.atWar||n.rebel||n.overlord>=0||rnd()>.2||G.day-(n.r
     if(T.alive&&far&&whole&&op(n.id,t)<-30&&!atWar(n.id,t)&&rnd()<(.12+(unstable?.15:0))){n.relT=G.day;const ind=rnd()<.5,r=makePuppetState(ids,n.id,t,ind,aiReleaseIdeo(n,nat(t).ideo,!ind));
       news(`${ico('flag')} ${flag(n,'sm')} <b>${esc(n.name)}</b> set up its distant holdings as ${flag(r,'sm')} <b>${esc(r.name)}</b>${r.overlord===n.id?' (a puppet state)':''}.`,[n.id,r.id,t],'warn',5000);return}
     if(rnd()<want*.5){n.relT=G.day;
-      if(T.alive&&t===G.player){if(!canAskPlayer(n.id,'release'))return;ask(`${flag(n,'sm')} <b>${esc(n.name)}</b> offers to return <b>${ids.length}</b> of our original cit${ids.length>1?'ies':'y'} it holds.`,()=>releaseNation(n.id,t,false),()=>addOp(n.id,t,-5),'good');return}
+      if(T.alive&&isHuman(t)){pushP(t);try{if(!canAskPlayer(n.id,'release'))return;ask(`${flag(n,'sm')} <b>${esc(n.name)}</b> offers to return <b>${ids.length}</b> of our original cit${ids.length>1?'ies':'y'} it holds.`,()=>releaseNation(n.id,t,false),()=>addOp(n.id,t,-5),'good');return}finally{popP()}}
       const pup=!T.alive&&(attached?!idealist||rnd()<.4:!dem&&n.str>3*Math.max(1,ids.length*2000)&&rnd()<.5);
       releaseNation(n.id,t,pup,T.alive?null:aiReleaseIdeo(n,T.ideo,pup));return}}}
 // the government a nation installs in land it releases: puppets always copy it; free states often keep their own old system,

@@ -23,8 +23,8 @@ const EVENTS=[
  {t:'Refugee Crisis',w:n=>[...n.nbrs].some(t=>nat(t).atWar)?1:0,d:()=>`Refugees fleeing a neighbouring war arrive at the border.`,o:[{t:'Open the border (+pop, −3 stability)',f:n=>{const c=G.cities[n.capital];if(c)c.pop*=1.01;n.stability-=3}},{t:'Close the border',f:n=>{n.support.aut+=4}}]}];
 // AI choice: border incidents only become a casus belli for aggressive nations; other events are random
 function aiPickOption(e,n){if(e.t==='Border Incident')return rnd()<n.ai.agg*.5?e.o[0]:e.o[1];return pick(e.o)}
-function dailyEvents(){for(const n of G.nations){if(!n.alive||n.rebel)continue;if(rnd()<(n.id===G.player?1/140:1/260))fireEvent(n)}}
+function dailyEvents(){for(const n of G.nations){if(!n.alive||n.rebel)continue;if(rnd()<(isHuman(n.id)?1/140:1/260))fireEvent(n)}}
 function fireEvent(n){const pool=EVENTS.map(e=>[e,e.w(n)]).filter(x=>x[1]>0),tot=pool.reduce((s,x)=>s+x[1],0);let r=rnd()*tot,e=null;for(const [ev,w] of pool){r-=w;if(r<=0){e=ev;break}}if(!e)return;
   const c=e.pre?e.pre(n):null;if(e.pre&&!c)return;
-  if(n.id===G.player){if(G.modalOpen)return;G.curEvent={e,n,c};sfx('alert');modal(`<div class="ph">${flag(n,'big')}<div><h2>${esc(e.t)}</h2><div class="sub">${dateStr()}</div></div></div><div class="pb"><p style="font-size:14px;line-height:1.5">${esc(e.d(n,c))}</p><div class="btns" style="flex-direction:column">${e.o.map((o,i)=>`<button data-act="evopt" data-v="${i}">${esc(o.t)}</button>`).join('')}</div></div>`)}
+  if(isHuman(n.id)){pushP(n.id);try{if(G.modalOpen)return;G.curEvent={e,n,c};sfx('alert');modal(`<div class="ph">${flag(n,'big')}<div><h2>${esc(e.t)}</h2><div class="sub">${dateStr()}</div></div></div><div class="pb"><p style="font-size:14px;line-height:1.5">${esc(e.d(n,c))}</p><div class="btns" style="flex-direction:column">${e.o.map((o,i)=>`<button data-act="evopt" data-v="${i}">${esc(o.t)}</button>`).join('')}</div></div>`)}finally{popP()}}
   else aiPickOption(e,n).f(n,c)}

@@ -21,9 +21,9 @@ function govChange(n,k,kind){const old=n.ideo;changeIdeo(n,k);if(n.ideo===old)re
     demo:`${ico('dove')} Mass protests topple the regime in ${flag(n,'sm')} <b>${esc(n.name)}</b>: free elections bring democracy.`,
     resto:`${ico('medal')} The monarchy is restored in ${flag(n,'sm')} <b>${esc(n.name)}</b>.`,
     vote:`${ico('check')} Election upset in ${flag(n,'sm')} <b>${esc(n.name)}</b>: a ${IDEO[k].n.toLowerCase()} movement wins power.`}[kind];
-  if(n.id===G.player)feed(T,'war',null,9000);else news(T,[n.id],'warn',6000)}
+  if(isHuman(n.id)){pushP(n.id);try{feed(T,'war',null,9000);}finally{popP()}}else news(T,[n.id],'warn',6000)}
 function politicsTick(){updateFragility();
-  for(const n of G.nations){if(!n.alive||n.rebel)continue;const s=n.support,f=fragility(n),me=n.id===G.player;
+  for(const n of G.nations){if(!n.alive||n.rebel)continue;const s=n.support,f=fragility(n),me=isHuman(n.id);
     // support shifts
     s[n.ideo]+=(n.stability-50)*.035-(n.warEx||0)*.04;
     if(n.nbrs.size){const cnt={};for(const t of n.nbrs){const T=nat(t);if(T.alive)cnt[T.ideo]=(cnt[T.ideo]||0)+1}for(const k in cnt)if(k!==n.ideo)s[k]+=.6*cnt[k]/n.nbrs.size}

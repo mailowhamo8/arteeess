@@ -11,7 +11,7 @@ function act(a,d){const id=d.id!=null?+d.id:null,Pn=nat(G.player);sfx('click');
   case'recruit':{const e=recruit(Pn,G.cities[id],d.t);if(e)feed(e,'warn',null,2500);else sfx('recruit');renderLeft();break}
   case'alert':alertClick(d.t);break;
   case'ptab':G.prodTab=G.prodTab===d.t?null:d.t;renderLeft();break;
-  case'cancelq':{const c=G.cities[id],q=c.queue.splice(+d.v,1)[0];if(q){const cost=q.k==='b'?BLD[q.t].cost:q.k==='nuke'?400:UNITS[q.t].cost;Pn.money+=cost*.5;if(q.k==='u')Pn.manpower+=UNITS[q.t].mp}renderLeft();break}
+  case'cancelq':{const c=G.cities[id];if(!c||c.owner!==G.player)break;const q=c.queue.splice(+d.v,1)[0];if(q){const cost=q.k==='b'?BLD[q.t].cost:q.k==='nuke'?400:UNITS[q.t].cost;Pn.money+=cost*.5;if(q.k==='u')Pn.manpower+=UNITS[q.t].mp}renderLeft();break}
   case'movecap':moveCapital(Pn,G.cities[id]);renderLeft();break;
   case'nuke':launchNuke(Pn,G.cities[id]);renderLeft();break;
   case'selunit':{G.sel.units.clear();G.sel.units.add(id);renderUnitBar();const u=unitById(id);if(u)centerOn(u.x,u.y);break}
@@ -91,6 +91,7 @@ function act(a,d){const id=d.id!=null?+d.id:null,Pn=nat(G.player);sfx('click');
   case'evopt':{const ev=G.curEvent;closeModal();if(ev){ev.e.o[+d.v].f(ev.n,ev.c);G.curEvent=null}break}
   case'save':case'load':savesDialog();break;case'svsave':case'svauto':case'svload':case'svexport':case'svimport':case'svdel':saveAct(a,d);break;case'music':$('#musicIn').click();break;
   case'proc':AU.proc=!AU.proc;renderBig();break;case'aggm':G.aggMul=+d.v;renderBig();break;
-  case'startpick':startSelect(id);break;case'play':startGame(G.startSel);break;}}
+  case'startpick':startSelect(id);break;case'play':startGame(G.startSel);break;
+  default:if(a.startsWith('mp'))lobbyAct(a,d)}}
 document.addEventListener('input',e=>{if(e.target.id==='mvol'){AU.mv=+e.target.value;if(AU.m)AU.m.gain.value=AU.mv;if(AU.el)AU.el.volume=AU.mv}if(e.target.id==='svol'){AU.sv=+e.target.value;if(AU.s)AU.s.gain.value=AU.sv}});
 $('#musicIn').onchange=e=>{const fs=[...e.target.files];if(!fs.length)return;AU.custom=fs.map(f=>URL.createObjectURL(f)).sort(()=>Math.random()-.5);AU.ci=0;playCustom();feed(`Playing ${fs.length} track(s).`,'good',null,3000)};

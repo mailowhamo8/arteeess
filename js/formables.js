@@ -110,10 +110,10 @@ function formNation(n,F){const st=formStatus(n,F);if(!canFormAt(n,F)||!st.ok)ret
   for(const t of ids){const T=nat(t);if(T.alive)addOp(t,n.id,-30,-10)}for(const t of n.nbrs)if(!ids.has(t))addOp(t,n.id,-5);
   G.bordersDirty=true;G.mapDirty=true;rebuildWarSet();
   const txt=`${flag(n,'sm')} <b>${esc(n.name)}</b> has been proclaimed${k?`, uniting ${k} cities as its own`:''}.`;
-  if(n.id===G.player){feed(txt,'good',null,9000);sfx('capture')}else news(txt,[n.id],'warn',8000);return true}
+  if(isHuman(n.id)){pushP(n.id);try{feed(txt,'good',null,9000);sfx('capture')}finally{popP()}}else news(txt,[n.id],'warn',8000);return true}
 
 // AI: proclaim a formable once it qualifies (checked with the weekly identity tick)
-function aiFormables(n){if(n.id===G.player||n.rebel)return;for(const F of formablesFor(n)){if(formStatus(n,F).ok&&rnd()<.5){formNation(n,F);return}}}
+function aiFormables(n){if((isHuman(n.id)||n.rebel))return;for(const F of formablesFor(n)){if(formStatus(n,F).ok&&rnd()<.5){formNation(n,F);return}}}
 
 /* ---- player UI: Politics tab section and dialog ---- */
 function formablesHTML(){const P=nat(G.player);const fs=formablesFor(P);if(!fs.length)return'';

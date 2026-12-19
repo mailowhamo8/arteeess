@@ -78,7 +78,7 @@ function applySale(s,b,ids,price){const Sn=nat(s),B=nat(b),touched=new Set();ids
   const gift=price<=0;addOp(b,s,gift?clamp(6+30*e.net/Math.max(1,B.income*60),6,40):5,gift?10:2);addTension(b,s,gift?-25:-12);
   G.bordersDirty=true;G.mapDirty=true;
   const n=ids.length,txt=`${ico('map')} ${flag(Sn,'sm')} <b>${esc(Sn.name)}</b> ${gift?'gave':'sold'} ${n} cit${n>1?'ies':'y'} (${esc(G.cities[ids[0]].name)}${n>1?` +${n-1}`:''}) to ${flag(B,'sm')} <b>${esc(B.name)}</b>${gift?'':` for $${fmt(price)}`}.`;
-  if(s===G.player||b===G.player)feed(txt,'good',null,7000);else news(txt,[s,b],'good',5000);return true}
+  if((isHuman(s)||isHuman(b)))forP([s,b],()=>{feed(txt,'good',null,7000)});else news(txt,[s,b],'good',5000);return true}
 
 /* ---- player dialog ---- */
 function saleDialog(ids){const me=G.player;ids=saleIds(ids,me);

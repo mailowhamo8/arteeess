@@ -35,6 +35,11 @@ up to date unless the owner asks.
 - Research (js/tech.js): an original tech tree in RoN's spirit (not a copy of RoN's techs): four branches, four
   tiers, prerequisites, one project at a time plus a queue of 4. Effects go through tf(n,key). Missile Silos need the
   Nuclear Weapons Programme tech. The AI researches too.
+- Multiplayer (js/net.js, js/mp.js, js/lobby.js): serverless WebRTC, host-authoritative star, copy-paste codes.
+  The host runs the whole simulation; guests send commands and get state deltas. Humans are `G.hum`; any nation
+  not in it is AI-run, and a guest who drops is handed to the AI. Code meant only for human players must use
+  `isHuman(id)` / `toP(id,fn)` / `inCtx(id,fn)` / `humans()`, never a bare `id===G.player` check (G.player is only
+  the nation whose context is currently active). New UI-only actions go in LOCAL_ACTS in mp.js.
 - Nukes: no radiation/fallout effect; use a destruction meter on cities. Missiles look like regular units with a nuke icon.
 - UI uses drawn SVG icons (no emoji) and square corners, except city dots.
 

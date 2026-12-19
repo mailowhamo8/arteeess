@@ -8,7 +8,7 @@
 const SKEY='world_order_save_v3';
 
 /* ---- the save itself ---- */
-function buildSave(){return{v:3,nc:G.cities.length,np:G.provs.length,day:G.day,t:G.t,player:G.player,mkt:G.mkt,nextId:G.nextId,aggMul:G.aggMul,cap:G.cap,recol:!!G.recol,formed:G.formed||{},
+function buildSave(){return{v:3,hum:[...G.hum],nc:G.cities.length,np:G.provs.length,day:G.day,t:G.t,player:G.player,mkt:G.mkt,nextId:G.nextId,aggMul:G.aggMul,cap:G.cap,recol:!!G.recol,formed:G.formed||{},
   nations:G.nations.map(n=>Object.assign({},n,{allies:[...n.allies],sanc:[...n.sanc],nbrs:[],border:null,cl:[],lab:null})),
   provs:G.provs.map(p=>[p.owner,p.core,p.occ,p.integ]),
   cities:G.cities.map(c=>[c.owner,c.core,c.b,c.queue,c.res,Math.round(c.pop),c.econ,c.occ,c.cp,Math.round(c.upop),c.dmg?Math.round(c.dmg):0,c.dmgT||0]),
@@ -21,7 +21,7 @@ function applySave(s){if(!s||!s.nations)return feed('That is not a World Order s
   G.capSet=new Set();s.cities.forEach((a,i)=>{const c=G.cities[i];[c.owner,c.core,c.b,c.queue,c.res,c.pop,c.econ,c.occ,c.cp,c.upop,c.dmg,c.dmgT]=a;c.dmg=c.dmg||0;c.b=Object.assign(B0(),c.b);if(c.cp)G.capSet.add(c)});
   G.units=s.units;G.umap=new Map(G.units.map(u=>[u.id,u]));G.wars=s.wars;G.factions=s.factions;G.deals=s.deals;G.reps=s.reps||[];G.fall=s.fall||[];G.ten=s.ten||{};G.disp=s.disp||{};G.tenSeeded=!!s.ten;G.msel=new Set();G.blasts=[];G.msl=s.msl||[];if(!s.msl)for(const n of G.nations){const c=G.cities.find(c=>c.owner===n.id&&c.b.silo)||G.cities[n.capital];if(c)for(let i=0;i<(n.nukes||0);i++)G.msl.push({id:G.nextId++,o:n.id,c:c.id,st:0,auto:false})}syncNukes();for(const d of G.deals){d.id??=G.nextId++;d.kind??='rec';d.del??=0;d.miss??=0;d.tot??=d.days}G.op=Float32Array.from(s.op);G.ob=Float32Array.from(s.ob);for(let i=0;i<G.op.length;i++){if(G.op[i]!==G.op[i])G.op[i]=0;if(G.ob[i]!==G.ob[i])G.ob[i]=0}growOp(G.nations.length);if(!s.recol){const k=recolourClashes();if(k)setTimeout(()=>feed(`Gave ${k} puppet or released nation${k>1?'s':''} a colour that stands out from ${k>1?'their':'its'} neighbours.`,'good',null,4000),50)}G.recol=true;
   G.sel.units.clear();rebuildWarSet();dailyEconomy();recomputeBorders();closeModal();G.mapDirty=true;
-  if(!G.started)startGame(s.player);else{G.player=s.player;updateTop();closeLeft()}G.paused=true;renderSpeed();feed('Game loaded.','good',null,3000);return true}
+  if(!G.started)startGame(s.player);else{G.player=s.player;G.hum=new Set([s.player]);updateTop();closeLeft()}G.paused=true;renderSpeed();feed('Game loaded.','good',null,3000);return true}
 
 /* ---- storage: IndexedDB, gzip ---- */
 let SDB=null;

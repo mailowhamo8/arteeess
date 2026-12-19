@@ -53,12 +53,12 @@ function proposeDeal(seller,buyer,r,amt,price,kind,days,initiator){const other=i
   const self=tradeSelfCheck(seller,buyer,r,amt,price,kind,days);if(self)return self;
   const done=()=>{if(kind==='once'){const e=tradeSelfCheck(seller,buyer,r,amt,price,kind,days)||((S.res[r]||0)<amt?'no stock':B.money<amt*price?'no money':null);if(e)return feed('The deal fell through — '+e,'warn',null,3000);execOnce(seller,buyer,r,amt,price)}
     else addDeal(seller,buyer,r,amt,price,days);
-    if(seller===G.player||buyer===G.player)feed(`Trade agreed: ${seller===G.player?'you sell to':'you buy from'} ${flag(nat(seller===G.player?buyer:seller),'sm')} <b>${esc(nat(seller===G.player?buyer:seller).name)}</b> — ${dealTxt(seller,buyer,r,amt,price,kind,days)}.`,'good',null,4500);sfx('click')};
-  if(other===G.player){if(!canAskPlayer(initiator,'trade'))return'busy';
-    ask(`${flag(nat(initiator),'sm')} <b>${esc(nat(initiator).name)}</b> offers to <b>${initiator===seller?'sell you':'buy from you'}</b> ${dealTxt(seller,buyer,r,amt,price,kind,days)}.`,done,()=>addOp(initiator,G.player,-2));return null}
+    if((isHuman(seller)||isHuman(buyer)))forP([seller,buyer],()=>{feed(`Trade agreed: ${seller===G.player?'you sell to':'you buy from'} ${flag(nat(seller===G.player?buyer:seller),'sm')} <b>${esc(nat(seller===G.player?buyer:seller).name)}</b> — ${dealTxt(seller,buyer,r,amt,price,kind,days)}.`,'good',null,4500)});sfx('click')};
+  if(isHuman(other)){pushP(other);try{if(!canAskPlayer(initiator,'trade'))return'busy';
+    ask(`${flag(nat(initiator),'sm')} <b>${esc(nat(initiator).name)}</b> offers to <b>${initiator===seller?'sell you':'buy from you'}</b> ${dealTxt(seller,buyer,r,amt,price,kind,days)}.`,done,()=>addOp(initiator,G.player,-2));return null}finally{popP()}}
   const v=tradeView(other,initiator,r,amt,price,kind,days,other===seller);
   if(v.ok){done();return null}
-  if(initiator===G.player)feed(`${flag(nat(other),'sm')} ${esc(nat(other).name)} declined: ${esc(v.why[0])}`,'warn',null,4500);
+  if(isHuman(initiator)){pushP(initiator);try{feed(`${flag(nat(other),'sm')} ${esc(nat(other).name)} declined: ${esc(v.why[0])}`,'warn',null,4500);}finally{popP()}}
   return v.why[0]}
 // Daily delivery of recurring deals. Missed deliveries (seller out of stock, buyer out of money) add up; 7 in a row ends the deal.
 function dailyDeals(){for(const d of G.deals){const f=nat(d.from),t=nat(d.to);
@@ -66,8 +66,8 @@ function dailyDeals(){for(const d of G.deals){const f=nat(d.from),t=nat(d.to);
   if((f.res[d.r]||0)>=d.amt&&t.money>=d.amt*d.price){f.res[d.r]-=d.amt;t.res[d.r]=(t.res[d.r]||0)+d.amt;t.money-=d.amt*d.price;f.money+=d.amt*d.price;d.del+=d.amt;d.miss=0}
   else{d.miss=(d.miss||0)+1;d.lastMiss=(f.res[d.r]||0)<d.amt?'seller':'buyer';
     if(d.miss>=7){d.days=0;const who=d.lastMiss==='seller'?f:t;addOp(d.lastMiss==='seller'?d.to:d.from,who.id,-15);
-      if(d.from===G.player||d.to===G.player)feed(`Trade deal for ${RINFO[d.r].n} between ${esc(f.name)} and ${esc(t.name)} collapsed — ${esc(who.name)} ${d.lastMiss==='seller'?'could not deliver':'could not pay'} for a week.`,'warn',null,6000);continue}}
-  d.days--;if(d.days<=0&&(d.from===G.player||d.to===G.player))feed(`Trade deal with ${esc(nat(d.from===G.player?d.to:d.from).name)} for ${RINFO[d.r].n} has ended.`,'',null,3500)}
+      if((isHuman(d.from)||isHuman(d.to)))forP([d.from,d.to],()=>{feed(`Trade deal for ${RINFO[d.r].n} between ${esc(f.name)} and ${esc(t.name)} collapsed — ${esc(who.name)} ${d.lastMiss==='seller'?'could not deliver':'could not pay'} for a week.`,'warn',null,6000)});continue}}
+  d.days--;if(d.days<=0&&(isHuman(d.from)||isHuman(d.to)))forP([d.from,d.to],()=>{feed(`Trade deal with ${esc(nat(d.from===G.player?d.to:d.from).name)} for ${RINFO[d.r].n} has ended.`,'',null,3500)});}
   G.deals=G.deals.filter(d=>d.days>0)}
 function cancelDeal(id){const i=G.deals.findIndex(d=>d.id===id);if(i<0)return;const d=G.deals[i],o=d.from===G.player?d.to:d.from;G.deals.splice(i,1);addOp(o,G.player,-10);feed(`Trade deal cancelled — ${esc(nat(o).name)} is not pleased.`,'warn',null,3000)}
 
@@ -79,13 +79,13 @@ function aiTrade(n){const id=n.id;if(n.atWar&&rnd()<.5)return;
     const sellers=G.nations.filter(m=>m.alive&&m.id!==id&&!atWar(id,m.id)&&!m.sanc.has(id)&&!n.sanc.has(m.id)&&op(id,m.id)>-20&&resBalance(m,r)-dealsOut(m.id,r)>.3)
       .sort((a,b)=>(resBalance(b,r)-dealsOut(b.id,r))+op(id,b.id)/40-(resBalance(a,r)-dealsOut(a.id,r))-op(id,a.id)/40);
     for(const s of sellers.slice(0,3)){const spare=resBalance(s,r)-dealsOut(s.id,r),amt=+Math.max(.5,Math.min(need,spare)).toFixed(1),price=+(mprice(r)*(1.02+rnd()*.08)).toFixed(2);
-      if(s.id===G.player){if(rnd()<.5&&!proposeDeal(G.player,id,r,amt,price,'rec',pick([90,180,365]),id))return;continue}
+      if(isHuman(s.id)){pushP(s.id);try{if(rnd()<.5&&!proposeDeal(G.player,id,r,amt,price,'rec',pick([90,180,365]),id))return;continue}finally{popP()}}
       if(!proposeDeal(s.id,id,r,amt,price,'rec',pick([90,180,365]),id))return}}
   // 2) sell a big stockpile for cash when money is tight (one-time)
   if(n.money<n.income*15&&rnd()<.4)for(const r of TRADE_R){const stock=n.res[r]||0,keep=Math.max(10,(n.cons[r]||0)*60);if(stock-keep<15)continue;
     const buyers=G.nations.filter(m=>m.alive&&m.id!==id&&!atWar(id,m.id)&&!m.sanc.has(id)&&!n.sanc.has(m.id)&&op(id,m.id)>-20&&resNeed(m,r)>.2&&m.money>200);
     const b=pick(buyers);if(!b)continue;const amt=Math.round(Math.min(stock-keep,resNeed(b,r)*90)),price=+(mprice(r)*(.92+rnd()*.06)).toFixed(2);if(amt<5)continue;
-    if(b.id===G.player){if(rnd()<.6)proposeDeal(id,G.player,r,amt,price,'once',0,id);return}
+    if(isHuman(b.id)){pushP(b.id);try{if(rnd()<.6)proposeDeal(id,G.player,r,amt,price,'once',0,id);return}finally{popP()}}
     if(!proposeDeal(id,b.id,r,amt,price,'once',0,id))return}}
 
 /* ---- Trade window ---- */

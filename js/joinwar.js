@@ -46,10 +46,11 @@ function joinHTML(w){if(sideOf(w,G.player)||G.player<0||nat(G.player).overlord>=
     return btn(`Join ${esc(L.name)}'s side`,'','joinwar',w.id,`${p?'':'style="opacity:.5" '}data-v="${sd}" data-tip="${p?`${why} (about ${Math.round(p*100)}%).`:why}"`)}).join('')}
 
 /* ---- AI nations ask to join the player's wars (checked weekly) ---- */
-function aiJoinRequests(){if(G.player<0)return;
+function aiJoinRequests(){for(const h of humans())inCtx(h,aiJoinRequests1)}
+function aiJoinRequests1(){if(G.player<0)return;
   for(const w of G.wars){const side=sideOf(w,G.player);if(!side||G.day-w.start<5)continue;w.jreq=w.jreq||{};
     let best=null,bs=.42;
-    for(const n of G.nations){if(!n.alive||n.rebel||n.id===G.player||G.day-(w.jreq[n.id]??-999)<120)continue;
+    for(const n of G.nations){if(!n.alive||n.rebel||isHuman(n.id)||G.day-(w.jreq[n.id]??-999)<120)continue;
       if(n.overlord===G.player||joinBlock(w,n.id,side))continue;
       const s=warInterest(n,w,side)+op(n.id,G.player)/300;if(s>bs){bs=s;best=n}}
     if(!best||rnd()>.35)continue;w.jreq[best.id]=G.day;if(!canAskPlayer(best.id,'joinwar'))continue;
@@ -61,7 +62,8 @@ function aiJoinRequests(){if(G.player<0)return;
 /* ---- allies call the player into wars they are already fighting (checked weekly) ----
    Allies, faction members and our overlord ask when they need help: the war is going badly, the enemy is
    stronger, or they are defending. Refusing a defensive call strains the friendship more than an offensive one. */
-function allyCalls(){if(G.player<0)return;const me=nat(G.player);
+function allyCalls(){for(const h of humans())inCtx(h,allyCalls1)}
+function allyCalls1(){if(G.player<0)return;const me=nat(G.player);
   for(const w of G.wars){if(sideOf(w,G.player)||G.day-w.start<3)continue;w.creq=w.creq||{};
     for(const side of ['att','def']){const os=OS(side);
       const callers=w[side].filter(i=>{const n=nat(i);return n.alive&&(me.allies.has(i)||(me.faction>=0&&n.faction===me.faction)||me.overlord===i)});if(!callers.length||joinBlock(w,G.player,side))continue;
