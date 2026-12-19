@@ -23,7 +23,7 @@ const sideOf=(w,i)=>w.att.includes(i)?'att':w.def.includes(i)?'def':null;
 function friendly(a,b){if(a===b)return true;const A=nat(a),B=nat(b);if(!A||!B)return false;if(A.allies.has(b))return true;if(A.faction>=0&&A.faction===B.faction)return true;if(A.overlord===b||B.overlord===a)return true;if(A.overlord>=0&&A.overlord===B.overlord)return true;return false}
 // Can units of nation o be on land owned by nation w? Own land, allies (military access) or enemies.
 const passO=(o,w)=>w===o||friendly(o,w)||atWar(o,w);
-function modSum(n,k){let s=0;for(const m of n.mods)s+=m[k]||0;return s}
+function modSum(n,k){let s=(n.tfx&&n.tfx[k])||0;for(const m of n.mods)s+=m[k]||0;return s}
 function addMod(n,name,days,o){n.mods.push(Object.assign({name,days},o))}
 function dateStr(d=G.day){return new Date(Date.UTC(2026,0,1)+d*864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}
 function flag(n,cls=''){if(!n)return'';if(n.iso2)return`<img class="flag ${cls}" src="https://flagcdn.com/w80/${n.iso2.toLowerCase()}.png" alt="" onerror="this.style.visibility='hidden'">`;return`<span class="flag ${cls}" style="background:${n.col}"></span>`}

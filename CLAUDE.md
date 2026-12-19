@@ -32,6 +32,9 @@ up to date unless the owner asks.
   resources, reparations and disarmament allowed). Cheaper justification and smaller opinion/stability costs.
 - Formable nations (js/formables.js): proclaimed by holding each required nation's original capital or having it as a
   puppet; once per world; required lands become cores and required puppets are folded in. The AI forms them too.
+- Research (js/tech.js): an original tech tree in RoN's spirit (not a copy of RoN's techs): four branches, four
+  tiers, prerequisites, one project at a time plus a queue of 4. Effects go through tf(n,key). Missile Silos need the
+  Nuclear Weapons Programme tech. The AI researches too.
 - Nukes: no radiation/fallout effect; use a destruction meter on cities. Missiles look like regular units with a nuke icon.
 - UI uses drawn SVG icons (no emoji) and square corners, except city dots.
 

@@ -121,7 +121,7 @@ function moveUnits(dd){
     if(u.capC!=null){const c=G.cities[u.capC];if(atWar(u.owner,c.owner)&&(G.t-u.capT<1||(c.cp&&c.cp.t>G.t-1&&(c.cp.by===u.owner||friendly(c.cp.by,u.owner)))))continue;u.capSkip=u.capC;u.capC=null}
     if(u.embT&&G.t<u.embT)continue;   // boarding / leaving the transport boats
     // land units on water become naval infantry: their own boats, ~1°/day, no ship needed
-    let v=U.spd*S*dd*(n.oilShort&&U.oil?.6:1);if(!U.air&&!U.naval&&u.sea)v=1*S*dd;const ox=u.x,oy=u.y;
+    let v=U.spd*S*dd*(n.oilShort&&U.oil?.6:1)*(!U.air&&!U.naval?1+tf(n,'spd'):1);if(!U.air&&!U.naval&&u.sea)v=1*S*dd;const ox=u.x,oy=u.y;
     while(v>0&&u.path.length){const [tx,ty]=u.path[0],dx=wrapD(tx-u.x),dy=ty-u.y,d=Math.hypot(dx,dy);if(Math.abs(dx)>.01)u.face=dx>0?1:-1;
       if(d<=v){u.x=tx;u.y=ty;u.path.shift();if(u.wps&&u.wps.length&&Math.abs(wrapD(u.wps[0][0]-tx))<.01&&Math.abs(u.wps[0][1]-ty)<.01)u.wps.shift();v-=d}else{u.x+=dx/d*v;u.y+=dy/d*v;v=0}}
     u.x=wrapX(u.x);
@@ -133,7 +133,7 @@ function moveUnits(dd){
     if(U.cap&&!u.sea&&u.path.length){const c=cityNear(u.x,u.y,CAPR);if(c&&c.id!==u.capSkip&&atWar(u.owner,c.owner)){u.capC=c.id;u.capT=G.t}}
     if(!u.path.length)u.force=false}}
 // Defence bonus: forts and capitals for units standing in a friendly city; transports at sea are easy targets
-function defMul(e){if(UNITS[e.t].naval)return 1;if(e.landT&&G.t<e.landT)return .6;if(e.sea&&!UNITS[e.t].air)return .7;const c=cityNear(e.x,e.y,.4*S);if(!c||!(c.owner===e.owner||friendly(c.owner,e.owner)))return 1;return 1+.25*c.b.fort+(nat(c.owner).capital===c.id?.1:0)}
+function defMul(e){if(UNITS[e.t].naval)return 1;if(e.landT&&G.t<e.landT)return .6;if(e.sea&&!UNITS[e.t].air)return .7;const c=cityNear(e.x,e.y,.4*S);if(!c||!(c.owner===e.owner||friendly(c.owner,e.owner)))return 1+tf(nat(e.owner),'def');return (1+.25*c.b.fort+(nat(c.owner).capital===c.id?.1:0))*(1+tf(nat(e.owner),'def'))}
 let lastBattleSfx=0;
 function combat(dd){const dmg=new Map(),dmgBy=new Map();let pb=false;
   for(const u of G.units){u.eng=null;if(u.dead||!nat(u.owner).atWar)continue;const U=UNITS[u.t],R=U.rng*S;let best=null,bd=R*R;
@@ -144,7 +144,7 @@ function combat(dd){const dmg=new Map(),dmgBy=new Map();let pb=false;
         if(c){cityDamage(c,bk*uB(u)*dd*.6);u.bmb=c.id;if(U.air)flak(u,c,dmg,dmgBy);if(c.owner===G.player||u.owner===G.player)pb=true}else u.bmb=null}continue}
     u.bmb=null;u.eng=best.id;if(u.owner===G.player||best.owner===G.player)pb=true;
     const E=UNITS[best.t],n=nat(u.owner);
-    const a=uB(u)*vsOf(U,ecls(best))*(1+u.xp*.6)*(IDEO[n.ideo].atk||1)*(n.oilShort&&U.oil?.7:1)*(u.sea&&!U.air&&!U.naval?.5:1)*rr(.85,1.15);
+    const a=uB(u)*vsOf(U,ecls(best))*(1+u.xp*.6)*(IDEO[n.ideo].atk||1)*(1+tf(n,'atk')+(U.air?tf(n,'air'):U.naval?tf(n,'sea'):0))*(n.oilShort&&U.oil?.7:1)*(u.sea&&!U.air&&!U.naval?.5:1)*rr(.85,1.15);
     dmg.set(best,(dmg.get(best)||0)+a);dmgBy.set(best,u.owner);
     // bombers, artillery and big-gun warships fighting at a city also wreck the city itself
     const bk=BOMBARD[u.t];if(bk){const c=cityNear(best.x,best.y,.45*S);if(c&&atWar(u.owner,c.owner)){cityDamage(c,bk*uB(u)*dd);if(U.air)flak(u,c,dmg,dmgBy)}}u.xp=Math.min(1,u.xp+dd*.004)}
@@ -159,14 +159,14 @@ const BOMBARD={bomb:5,art:1.6,bb:2.5,cru:1};
 // AA's normal fire), plus the city's own flak, which grows with its forts, military base and size.
 function flak(u,c,dmg,dmgBy){let a=.03+.07*(c.b.fort||0)+(c.b.base?.1:0)+(nat(c.owner).capital===c.id?.1:0)+(c.upop>2e6?.06:0),by=c.owner;
   forNear(c.x,c.y,1.2*S,e=>{if(e.dead||e.t!=='aa'||!atWar(u.owner,e.owner))return;if((e.x-c.x)**2+(e.y-c.y)**2<=(1.2*S)**2){a+=uB(e)*UNITS.aa.vs.air*.35;by=e.owner}});
-  a*=rr(.8,1.2);dmg.set(u,(dmg.get(u)||0)+a);if(!dmgBy.has(u))dmgBy.set(u,by);u.flak=G.day;if(u.n0==null)u.n0=u.n;
+  a*=rr(.8,1.2)*(1+tf(nat(by),'aa'));dmg.set(u,(dmg.get(u)||0)+a);if(!dmgBy.has(u))dmgBy.set(u,by);u.flak=G.day;if(u.n0==null)u.n0=u.n;
   // the raid is remembered (the AI defends and retaliates); once a day it angers the victim and wears on its people
   c.air=G.day;c.airBy=u.owner;if(c.airD!==G.day){c.airD=G.day;const V=nat(c.owner);addOp(c.owner,u.owner,-.6);V.warEx=addWarEx(V,.04+(c.dmg||0)*.002)}}
 function cityDamage(c,v){c.dmg=Math.min(100,(c.dmg||0)+v*(1-(c.dmg||0)/110));c.dmgT=G.day}
 function casualties(n,men){const c=G.cities[n.capital];if(c&&c.owner===n.id)c.pop=Math.max(1000,c.pop-men*.5);n.warEx=addWarEx(n,48*men/Math.max(n.pop,1e6)**.8*IDEO[n.ideo].we)}
 // War exhaustion from losses, scaled to population and climbing ever more slowly as it gets high:
 // a 40M nation losing 1M men gains ~30-40, a 5M nation losing 50K ~10, a 300M nation losing 100K ~1
-const addWarEx=(n,x)=>Math.min(100,n.warEx+x*(1-n.warEx/100)**1.5);
+const addWarEx=(n,x)=>Math.min(100,n.warEx+x*(1-tf(n,'we'))*(1-n.warEx/100)**1.5);
 
 /* ---- Occupation ----
    Infantry and tanks standing within CAPR of an enemy city, with no defenders within 0.5°, occupy it.
@@ -190,7 +190,7 @@ function captureStep(dd){const by=new Map();
         if(wrapD(def.x-u.x)**2+(def.y-u.y)**2>(UNITS[u.t].rng*S*.85)**2){const keep=u.tc;if(orderMove(u,def.x,def.y,true))orderMove(u,c.x+rr(-.8,.8),c.y+rr(-.8,.8),true,true);u.tc=keep}}}continue}
     if(!c.cp||!friendly(c.cp.by,lead))c.cp={by:lead,p:0};else c.cp.by=lead;
     const eq=list.reduce((s,u)=>s+(friendly(u.owner,lead)?u.n*(UNITS[u.t].eq||0):0),0);c.cp.eq=eq;
-    c.cp.p+=capRate(c,eq)*dd;c.cp.t=G.t;G.capSet.add(c);if(c.cp.p>=1)capture(c,lead)}
+    c.cp.p+=capRate(c,eq)*dd*(1+tf(nat(lead),'cap'));c.cp.t=G.t;G.capSet.add(c);if(c.cp.p>=1)capture(c,lead)}
   for(const c of G.capSet){if(!c.cp){G.capSet.delete(c);continue}if(c.cp.t<G.t-.01){c.cp.p-=dd*.4;if(c.cp.p<=0){c.cp=null;G.capSet.delete(c)}}}}
 function capture(c,by){dropMissilesAt(c);
   const prev=c.owner,w=warBetween(by,prev);let nw=by;

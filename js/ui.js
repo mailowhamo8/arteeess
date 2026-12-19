@@ -102,8 +102,8 @@ function prodMenu(cs){const Pn=nat(G.player),one=cs.length===1,c0=cs[0],tab=G.pr
   let h=`<div class="ptabs">${btn(ico('swords')+' Units',tab==='u'?'on':'','ptab',0,'data-t="u"')}${btn(ico('build')+' Buildings',tab==='b'?'on':'','ptab',0,'data-t="b"')}</div>`;
   if(tab==='u'){const types=UT.filter(t=>!UNITS[t].naval||cs.some(c=>c.coast));
     h+=`<div class="pgrid">`+types.map(t=>{const U=UNITS[t],ok=cs.filter(c=>!canRecruit(Pn,c,t)),err=one?canRecruit(Pn,c0,t):ok.length?'':'No selected city can train this now';
-      const tip=err||`${U.n}: ${fmtN(U.B)} ${U.lbl} · $${U.cost}${Object.keys(U.res).length?' · '+resTxt(U.res):''} · ${fmt(U.mp)} manpower · ${U.days} days · upkeep $${U.up}/d`;
-      return`<button class="ptile${err?' off':''}" data-act="${one?'recruit':'mrecruit'}" data-id="${c0.id}" data-t="${t}" data-tip="${esc(tip)}">${uicon(t,Pn.col)}<b>${U.n}</b><small>$${U.cost} · ${U.days}d</small>${one?'':`<i>×${ok.length}</i>`}</button>`}).join('');
+      const tip=err||`${U.n}: ${fmtN(U.B)} ${U.lbl} · $${uCost(Pn,t)}${Object.keys(U.res).length?' · '+resTxt(U.res):''} · ${fmt(U.mp)} manpower · ${uDays(Pn,t)} days · upkeep $${U.up}/d`;
+      return`<button class="ptile${err?' off':''}" data-act="${one?'recruit':'mrecruit'}" data-id="${c0.id}" data-t="${t}" data-tip="${esc(tip)}">${uicon(t,Pn.col)}<b>${U.n}</b><small>$${uCost(Pn,t)} · ${uDays(Pn,t)}d</small>${one?'':`<i>×${ok.length}</i>`}</button>`}).join('');
     if(cs.some(c=>c.b.silo)){const ok=cs.filter(c=>c.b.silo&&!canRecruit(Pn,c,'nuke')),err=one?canRecruit(Pn,c0,'nuke'):ok.length?'':'No silo can build one now';
       h+=`<button class="ptile${err?' off':''}" data-act="${one?'recruit':'mrecruit'}" data-id="${c0.id}" data-t="nuke" data-tip="${esc(err||'Nuclear Missile · $400 · 10 Uranium · 5 Electronics · 60 days')}"><span class="bico">${ico('rad')}</span><b>Nuke</b><small>$400 · 60d</small>${one?'':`<i>×${ok.length}</i>`}</button>`}
     h+=`</div>`}
@@ -177,12 +177,13 @@ const NOREF=['diplo','fac','set'];
 function toggleBig(t){if(G.bigTab===t){closeBig();return}G.bigTab=t;renderBig()}
 function closeBig(){G.bigTab=null;$('#big').classList.add('hidden');document.querySelectorAll('#right button').forEach(b=>b.classList.remove('on'))}
 function renderBig(){const el=$('#big'),t=G.bigTab;if(!t){el.classList.add('hidden');return}el.classList.remove('hidden');document.querySelectorAll('#right button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  const Pn=nat(G.player),title={econ:'Economy & Trade',mil:'Military',diplo:'Nations of the World',pol:'Politics & Laws',fac:'Factions',wars:'Wars',log:'Event Log',set:'Settings'}[t];
+  const Pn=nat(G.player),title={econ:'Economy & Trade',mil:'Military',diplo:'Nations of the World',pol:'Politics & Laws',fac:'Factions',wars:'Wars',log:'Event Log',set:'Settings',tech:'Research'}[t];
   const sc=el.querySelector('.pb')?.scrollTop||0;
   el.innerHTML=`<div class="ph"><h2>${title}</h2><button class="x" data-act="closebig">X</button></div><div class="pb">${TABS[t](Pn)}</div>`;el.querySelector('.pb').scrollTop=sc;
   if(t==='diplo'){const q=$('#dq');q.oninput=()=>{$('#dlist').innerHTML=diploRows(q.value)};q.focus()}}
 const diploRows=q=>G.nations.filter(n=>n.alive&&n.id!==G.player&&n.name.toLowerCase().includes((q||'').toLowerCase())).sort((a,b)=>a.rank-b.rank).map(n=>{const o=op(n.id,G.player);return`<tr class="cl" data-act="nation" data-id="${n.id}"><td>${flag(n,'sm')} ${esc(n.name)}</td><td>${IDEO[n.ideo].n}</td><td>${fmt(n.str)}</td><td class="${o>=0?'g':'r'}">${Math.round(o)}</td><td>${atWar(G.player,n.id)?'<b class="r">WAR</b>':friendly(G.player,n.id)?'<span class="g">Friend</span>':''}</td></tr>`}).join('');
 const TABS={
+ tech:Pn=>techHTML(Pn),
  econ:Pn=>{const [ti,to]=tradeFlows(Pn);return`<div class="grid3">${kv('Taxes & industry',sgn(Pn.income+Pn.tribOut),'money')}${kv('Upkeep',sgn(-Pn.upkeep),'money')}${kv('Tribute',sgn((Pn.tribIn||0)-(Pn.tribOut||0)),'money')}
   ${kv('Trade',sgn(ti-to),'money')}${kv('Net / day',sgn(Pn.net+ti-to),'money')}${kv('Spent this month','$'+fmt(Pn.spent||0),'money')}${kv('Sanction penalty',`<span class="${Pn.sancPen?'r':''}">${Math.round(Pn.sancPen*100)}%</span>`)}${kv('Oil use / day',Pn.oilUse.toFixed(1),'army')}</div>
   <div class="sec">World market</div><table><tr><th>Resource</th><th>Stock</th><th>Net / day</th><th>Price</th><th></th></tr>${RES.map(r=>{const d=(Pn.prod[r]||0)-(Pn.cons[r]||0);return`<tr data-tip="res:${r}"><td>${RINFO[r].n}</td><td>${fmt(Pn.res[r])}</td><td class="${d>0?'g':d<0?'r':''}">${d.toFixed(1)}</td><td>$${mprice(r).toFixed(1)}</td><td>${btn('Buy 10','','mbuy',0,`data-t="${r}" data-v="10"`)} ${btn('Sell 10','','msell',0,`data-t="${r}" data-v="10"`)}</td></tr>`}).join('')}</table>
