@@ -17,6 +17,7 @@ function declareWar(a,b,goal){
     if(B.allies.has(i)){if(i===G.player)askPlayer.push(['def',`${esc(A.name)} declared war on your ally ${esc(B.name)}. Honor the alliance?`]);else if(op(i,b)>30&&rnd()<.75)w.def.push(i);continue}
     // the player's puppets are not dragged into the player's own offensives: the player calls them in (they always accept)
     if(n.overlord===a){if(a!==G.player)w.att.push(i)}
+    else if(i===G.player&&A.allies.has(i)&&op(a,i)>0)askPlayer.push(['att',`Your ally ${esc(A.name)} declared war on ${esc(B.name)} and asks us to join the offensive.`]);
     else if(A.faction>=0&&n.faction===A.faction&&op(i,b)<-10){if(i===G.player)askPlayer.push(['att',`Your faction member ${esc(A.name)} attacked ${esc(B.name)}. Join the offensive?`]);else if(rnd()<.5)w.att.push(i)}}
   A.stability-=A.ideo==='dem'?8:3;B.stability+=4;addOp(b,a,-50,-15);
   for(const m of G.nations)if(m.alive&&m.id!==a)addOp(m.id,a,B.ideo==='dem'&&m.ideo==='dem'?-15:-5);
@@ -25,7 +26,7 @@ function declareWar(a,b,goal){
   const txt=`${flag(A,'sm')} <b>${esc(A.name)}</b> declared war on ${flag(B,'sm')} <b>${esc(B.name)}</b> (${goal}).${w.att.length+w.def.length>2?` ${w.att.length+w.def.length} nations involved.`:''}`;
   if(inv){feed(txt,'war',null,12000);sfx('war')}else news(txt,[a,b],'war',6000);
   // Calls to arms are important, so they bypass the proposal throttle
-  for(const [side,txt2] of askPlayer)ask(txt2,()=>{if(G.wars.includes(w)&&!inW(G.player)){w[side].push(G.player);rebuildWarSet();sfx('war')}},null,'war');
+  for(const [side,txt2] of askPlayer)ask(txt2,()=>{if(G.wars.includes(w)&&!inW(G.player)){if(joinBlock(w,G.player,side))return feed(joinBlock(w,G.player,side)+'.','warn',null,3500);joinSide(w,G.player,side);sfx('war')}},()=>{const L=leaderOf(w,side);if(nat(L)?.allies.has(G.player))addOp(L,G.player,side==='def'?-12:-4)},'war');
   return w;
 }
 function warScore(w,side){const mine=side==='att'?w.att:w.def,th=side==='att'?w.def:w.att;let g=0,l=0,tm=1,tt=1;

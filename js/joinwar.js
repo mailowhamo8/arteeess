@@ -57,3 +57,19 @@ function aiJoinRequests(){if(G.player<0)return;
     ask(`${flag(n,'sm')} <b>${esc(n.name)}</b> asks to join our war against ${flag(foe,'sm')} <b>${esc(foe.name)}</b> (${esc(w.name)}).`,
       ()=>{if(!G.wars.includes(w)||joinBlock(w,n.id,side))return feed('It can no longer join that war.','warn',null,3000);joinSide(w,n.id,side);addOp(n.id,G.player,6);sfx('war')},
       ()=>addOp(n.id,G.player,-5),'warn');break}}
+
+/* ---- allies call the player into wars they are already fighting (checked weekly) ----
+   Allies, faction members and our overlord ask when they need help: the war is going badly, the enemy is
+   stronger, or they are defending. Refusing a defensive call strains the friendship more than an offensive one. */
+function allyCalls(){if(G.player<0)return;const me=nat(G.player);
+  for(const w of G.wars){if(sideOf(w,G.player)||G.day-w.start<3)continue;w.creq=w.creq||{};
+    for(const side of ['att','def']){const os=OS(side);
+      const callers=w[side].filter(i=>{const n=nat(i);return n.alive&&(me.allies.has(i)||(me.faction>=0&&n.faction===me.faction)||me.overlord===i)});if(!callers.length||joinBlock(w,G.player,side))continue;
+      const n=nat(callers.includes(leaderOf(w,side))?leaderOf(w,side):callers[0]);if(G.day-(w.creq[n.id]??-999)<60)continue;
+      const ours=w[side].reduce((a,x)=>a+nat(x).str,0),theirs=w[os].reduce((a,x)=>a+nat(x).str,0),def=w.def.includes(n.id);
+      const need=Math.max(0,-warScore(w,side))*1.2+(theirs>ours?.3:0)+(def?.2:0)+(n.warEx>30?.15:0)+op(n.id,G.player)/300;
+      if(need<.35||rnd()>.5)continue;w.creq[n.id]=G.day;if(!canAskPlayer(n.id,'callarms'))continue;
+      const foe=nat(leaderOf(w,os)),why=warScore(w,side)<-.1?' The war is going badly for them.':theirs>ours?' The enemy is stronger.':'';
+      ask(`${flag(n,'sm')} Our ${me.overlord===n.id?'overlord':me.allies.has(n.id)?'ally':'faction partner'} <b>${esc(n.name)}</b> asks us to join its war against ${flag(foe,'sm')} <b>${esc(foe.name)}</b> (${esc(w.name)}).${why}`,
+        ()=>{if(!G.wars.includes(w)||sideOf(w,G.player))return;const b=joinBlock(w,G.player,side);if(b)return feed(b+'.','warn',null,3500);joinSide(w,G.player,side);addOp(n.id,G.player,10);sfx('war')},
+        ()=>addOp(n.id,G.player,def?-12:-4),'war');return}}}
