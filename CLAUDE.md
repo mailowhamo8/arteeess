@@ -28,6 +28,8 @@ up to date unless the owner asks.
 - Peace deals: only the nation war was declared on can be made to give up land, plus other enemy-side members whose
   land was occupied or whose troops were fought in that war. Each member whose land is in a deal must agree to its share
   (a forced peace is imposed). AI-to-AI deals never take the player's land without asking, except by forced peace.
+- Regime change war goal: no land is taken; the winner installs its ideology and the loser becomes its ally (money,
+  resources, reparations and disarmament allowed). Cheaper justification and smaller opinion/stability costs.
 - Nukes: no radiation/fallout effect; use a destruction meter on cities. Missiles look like regular units with a nuke icon.
 - UI uses drawn SVG icons (no emoji) and square corners, except city dots.
 

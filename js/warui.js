@@ -19,7 +19,7 @@ function renderWarTray(){const el=$('#wartray');if(!el)return;const ws=myWars();
 function warTip(id){const w=G.wars.find(w=>w.id===id);if(!w)return'';const s=sideOf(w,G.player),os=s==='att'?'def':'att',e=nat(enemyOf(w,s)),sc=warScore(w,s),f=warForce(w);
   const attacker=s==='att'?(w.la===G.player?'You are attacking':`Your side (${esc(nat(w.la).name)}) is attacking`):(w.ld===G.player?'They are attacking you':`They are attacking your ally ${esc(nat(w.ld).name)}`);
   const ours=warCities(w,s,os),theirs=warCities(w,os,s);
-  return`<div class="th">${flag(e,'sm')} <b>${esc(w.name)}</b></div><div>${attacker} · <span class="chip">${w.goal}</span> · ${G.day-w.start} days</div>
+  return`<div class="th">${flag(e,'sm')} <b>${esc(w.name)}</b></div><div>${attacker} · <span class="chip">${goalName(w.goal)}</span> · ${G.day-w.start} days</div>
   <table class="tt">${tr('War score',sgn(Math.round(sc*100),'',x=>x+'%'))}${tr('Their cities we hold',`<span class="g">${theirs.held}/${theirs.tot}</span>`)}${tr('Our cities they hold',`<span class="${ours.held?'r':''}">${ours.held}/${ours.tot}</span>`)}
   ${tr('Our casualties',`<span class="r">${fmt(sideCas(w,s))}</span>`)}${tr('Their casualties',`<span class="g">${fmt(sideCas(w,os))}</span>`)}</table>
   <div class="${f.we?'g':f.they?'r':'mut'}">${f.we?'We can force them to make peace.':f.they?'They can force peace on us.':'Neither side can dictate terms yet.'}</div><div class="mut">Click to open the war.</div>`}
@@ -50,7 +50,7 @@ function warDialog(id){const w=G.wars.find(w=>w.id===id);if(!w)return;const s=si
   const ours=warCities(w,s,os),theirs=warCities(w,os,s);
   const col=(side,title)=>`<div class="wcol"><div class="sec">${title}</div>${w[side].map(i=>{const n=nat(i);return`<div class="crow">${fb(n,true)}<small class="r" title="Casualties">${fmt((w.cas||{})[i]||0)} lost</small>${lead&&side===os&&i!==w.la&&i!==w.ld?btn('Separate peace','','sepeace',w.id,`data-v="${i}" data-tip="Offer ${esc(n.name)} a white peace so it leaves the war"`):''}</div>`}).join('')}<div class="mut" style="margin-top:4px">Total losses: <b>${fmt(sideCas(w,side))}</b></div></div>`;
   const cand=joinCandidates(w,s);
-  modal(`<div class="ph">${flag(e,'big')}<div><h2>${esc(w.name)}</h2><div class="sub">${s==='att'?'Attacking':'Defending'} · goal: ${w.goal} · ${G.day-w.start} days</div></div></div><div class="pb">
+  modal(`<div class="ph">${flag(e,'big')}<div><h2>${esc(w.name)}</h2><div class="sub">${s==='att'?'Attacking':'Defending'} · goal: ${goalName(w.goal)} · ${G.day-w.start} days</div></div></div><div class="pb">
   <div style="font-size:12px">Our war score: <b class="${sc>=0?'g':'r'}">${Math.round(sc*100)}%</b></div>${bar((sc+1)*50,sc>=0?'#5fdc7a':'#ff6b6b')}
   <div class="wstat"><div><b class="g">${theirs.held}</b>/${theirs.tot}<small>of their cities occupied by us</small></div><div><b class="${ours.held?'r':''}">${ours.held}</b>/${ours.tot}<small>of our cities occupied by them</small></div>
    <div><b class="r">${fmt(sideCas(w,s))}</b><small>our casualties</small></div><div><b class="g">${fmt(sideCas(w,os))}</b><small>their casualties</small></div></div>

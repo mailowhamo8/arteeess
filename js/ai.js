@@ -137,7 +137,7 @@ function aiConsiderWar(n){
     // democracies need deep hostility or a severe crisis; others act on a grudge, a hot crisis, or a crisis with a much weaker neighbour
     if(dem?(o>-50&&ten<80):(o>-30&&ten<55&&!(ten>=42&&ratio>5)&&!(n.ai.agg>.35&&ten>=28&&ratio>3.5)))continue;
     const need=dem?2:ten>=80?1.35:ten>=60?1.6:2;if(ratio<need)continue;
-    const sc=ratio*(Math.max(-o,ten)/100)*(T.ideo!==n.ideo?1.3:1);if(sc>bs){bs=sc;best=t;bten=ten;bt=ratio>8&&rnd()<.5?'subjugation':ratio>3&&G.cities.filter(c=>c.owner===t).length>30&&rnd()<.35?'partition':'conquest'}}
+    const sc=ratio*(Math.max(-o,ten)/100)*(T.ideo!==n.ideo?1.3:1);if(sc>bs){bs=sc;best=t;bten=ten;bt=T.ideo!==n.ideo&&n.ideo!=='mon'&&rnd()<(n.ideo==='dem'?.55:n.ideo==='com'||n.ideo==='the'?.35:.2)?'regime':ratio>8&&rnd()<.5?'subjugation':ratio>3&&G.cities.filter(c=>c.owner===t).length>30&&rnd()<.35?'partition':'conquest'}}
   // the roll: aggressive regimes act sooner, and a hotter crisis makes war likelier
   if(best!=null&&rnd()<n.ai.agg*G.aggMul*.085*(1+bten/30))startJustify(n.id,best,bt)}
 
