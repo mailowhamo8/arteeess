@@ -38,7 +38,7 @@ function lobbyBroadcast(){if(LB.mode!=='host')return;const tk=[...takenH()];
 async function lobbyInvite(i,forNation){const s=LB.slots[i];if(!s||s.busy)return;s.busy=true;LB.err='';renderLobby();
   try{const p=await netOffer();s.peer=p;s.code=p.code;s.status='';p.onmsg=m=>lobbyHostMsg(s,m);
     p.onopen=()=>{s.status='';if(LB.mode==='invite')inviteJoined(s);else lobbyBroadcast();if(LB.mode)renderLobby()};
-    p.onclose=()=>{if(s.peer!==p)return;s.peer=null;s.code='';s.ans='';s.status='';if(LB.mode)renderLobby()}}
+    p.onclose=()=>{if(s.peer!==p)return;if(!p.wasOpen&&s.ans)LB.err=`Slot ${i+2}: the connection could not be made. Generate a new invite and try again (each invite works once). If it keeps failing, one of the networks blocks direct connections.`;s.peer=null;s.code='';s.ans='';s.status='';if(LB.mode)renderLobby()}}
   catch(e){LB.err='Could not create an invite: '+e.message}s.busy=false;renderLobby()}
 async function lobbyConnect(i){const s=LB.slots[i];if(!s||!s.peer)return;try{await netAcceptAnswer(s.peer,s.ans);s.status='Connecting…'}catch(e){s.status=e.message}renderLobby()}
 function lobbyHostMsg(s,m){if(m.t==='name'){s.name=String(m.name||'').slice(0,24)}
@@ -87,7 +87,7 @@ function renderGuestLobby(){const I=LB.info,con=MP.host&&MP.host.open;
 async function guestAnswer(){if(LB.busy)return;LB.busy=true;LB.err='';renderLobby();
   try{const p=await netAnswer(LB.offer);LB.answer=p.code;MP.host=p;
     p.onopen=()=>{MP.role='guest';p.send({t:'name',name:LB.name||'Player'});LB.status='';if(LB.mode)renderLobby()};
-    p.onmsg=guestMsg;p.onclose=()=>{if(G.started&&MP.role==='guest')hostLost();else if(LB.mode==='guest'){MP.role=null;MP.host=null;LB.answer='';LB.info=null;LB.err='The connection to the host closed.';renderLobby()}}}
+    p.onmsg=guestMsg;p.onclose=()=>{if(G.started&&MP.role==='guest')hostLost();else if(LB.mode==='guest'){MP.role=null;MP.host=null;LB.answer='';LB.info=null;LB.err=!p.wasOpen?'Could not connect to the host. Ask them for a new invite (each one works once).':'The connection to the host closed.';renderLobby()}}}
   catch(e){LB.err=e.message}LB.busy=false;renderLobby()}
 function lobbyMsg(m){if(m.t==='lobby'){if(m.err){LB.err=m.err;return renderLobby()}LB.info=m;if(LB.mode==='guest')renderLobby()}}
 

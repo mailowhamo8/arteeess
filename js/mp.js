@@ -203,4 +203,6 @@ function hostLost(){if(!G.started)return;MP.role=null;MP.host=null;G.hum=new Set
   ORIG.modal(`<div class="ph"><h2>Connection to the host lost</h2></div><div class="pb"><p>The multiplayer game has ended for you. You can keep playing this world on your own from where it stopped (the AI takes over the other players), or reload to start again.</p><div class="btns"><button data-act="closemodal">Keep playing offline</button><button onclick="location.reload()">Main menu</button></div></div>`)}
 // closing the tab ends the connection at once instead of waiting for it to time out
 addEventListener('pagehide',()=>{if(MP.host)MP.host.close();for(const p of MP.peers.values())p.close()});
-function mpStartTick(){if(!MP.tick)MP.tick=setInterval(hostTick,200)}
+function mpStartTick(){if(!MP.tick)MP.tick=setInterval(()=>mpHostClock(performance.now()),200)}
+// called by the 200 ms interval and, while the tab is hidden, by the worker clock in main.js
+function mpHostClock(t){if(t-(MP.lastTick||0)<180)return;MP.lastTick=t;hostTick()}

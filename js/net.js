@@ -34,7 +34,7 @@ class Peer{
     pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='failed'||s==='closed')this.close();
       else if(s==='disconnected'){clearTimeout(this.dt);this.dt=setTimeout(()=>{if(pc.connectionState!=='connected')this.close()},10000)}}}
   attach(dc){this.dc=dc;dc.binaryType='arraybuffer';dc.bufferedAmountLowThreshold=1<<20;
-    dc.onopen=()=>{this.open=true;this.onopen&&this.onopen()};dc.onclose=()=>this.close();dc.onmessage=e=>this.recv(e.data);if(dc.readyState==='open')dc.onopen()}
+    dc.onopen=()=>{this.open=true;this.wasOpen=true;this.onopen&&this.onopen()};dc.onclose=()=>this.close();dc.onmessage=e=>this.recv(e.data);if(dc.readyState==='open')dc.onopen()}
   close(){if(this.closed)return;this.closed=true;this.open=false;try{this.dc&&this.dc.close()}catch(e){}try{this.pc.close()}catch(e){}this.onclose&&this.onclose()}
   // queue keeps frames in order even though compression is async
   send(obj){if(this.closed)return;if(obj.t==='d'&&this.dc&&this.dc.bufferedAmount>8e6){this.needSnap=true;return}   // too far behind: skip deltas, resync with a snapshot
