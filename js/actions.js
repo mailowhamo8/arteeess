@@ -68,6 +68,7 @@ function act(a,d){const id=d.id!=null?+d.id:null,Pn=nat(G.player);sfx('click');
   case'sanction':toggleSanction(G.player,id);renderLeft();break;
   case'rebeldlg':rebelDialog(id);break;case'fund':fundRebels(G.player,id,+d.v);closeModal();break;
   case'subj':requestSubjugation(G.player,id);renderLeft();break;case'gift':gift(G.player,id);renderLeft();break;
+  case'joinwar':askToJoin(G.wars.find(w=>w.id===id),d.v);break;
   case'forcepeace':forcePeace(G.player,G.wars.find(w=>w.id===id));break;
   case'peacedlg':startPeaceSel(G.wars.find(w=>w.id===id),'demand');break;
   case'peacecon':startPeaceSel(G.wars.find(w=>w.id===id),'concede');break;

@@ -90,9 +90,9 @@ const PRESET={US:[215,55,50],GB:[355,60,45],FR:[218,58,52],DE:[0,0,45],RU:[130,3
 
 /* ---- Pacing / diplomacy tuning (edit these to taste) ---- */
 // Minimum days between AI proposals of a kind reaching the player, from anyone
-const ASK_GLOBAL={trade:30,ally:20,faction:30,subj:120,peace:0,forcepeace:60};
+const ASK_GLOBAL={trade:30,ally:20,faction:30,subj:120,peace:0,forcepeace:60,joinwar:25};
 // Minimum days before the SAME nation may send the player that kind of proposal again
-const ASK_NATION={trade:240,ally:180,faction:180,subj:365,peace:30,forcepeace:180};
+const ASK_NATION={trade:240,ally:180,faction:180,subj:365,peace:30,forcepeace:180,joinwar:120};
 const MAX_PENDING_ASKS=3;     // AI proposals stop while this many are waiting for an answer
 const INTEG_DAYS=1095;        // days before an annexed province becomes a core
 const ANNEX_DAYS=365;         // a puppet must be held this long before it can be annexed
