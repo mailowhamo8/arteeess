@@ -110,12 +110,23 @@ function wipeFormer(i){const n=nat(i);n.sanc=new Set();n.allies=new Set();n.just
   if(G.msl){G.msl=G.msl.filter(m=>m.o!==i);for(const id of [...G.msel])if(!G.msl.some(m=>m.id===id))G.msel.delete(id)}}
 // Daily: remove nations with no land of their own left. A nation that is only occupied (at war, its cities
 // held as occupations) still exists until a peace deal formally annexes the land.
-function formerNations(){for(const n of G.nations){if(!n.alive)continue;
+function formerNations(){deadLand();for(const n of G.nations){if(!n.alive)continue;
     if(G.cities.some(c=>c.owner===n.id||(c.occ&&c.occ.from===n.id)))continue;
     const by=G.cities.find(c=>c.core===n.id)?.owner;eliminate(n.id,by!=null&&by!==n.id?by:null)}
   // leftovers from older saves: anything still pointing at a nation that no longer exists
   for(const n of G.nations){if(!n.alive){if(n.sanc.size||n.allies.size||G.deals.some(d=>d.from===n.id||d.to===n.id))wipeFormer(n.id);continue}
     for(const t of n.sanc)if(!nat(t)?.alive)n.sanc.delete(t);for(const t of n.allies)if(!nat(t)?.alive)n.allies.delete(t)}}
+// Land left in the hands of a nation that no longer exists (older saves, or a peace that handed land to a nation
+// already gone): if it still holds cities it is re-established there as a living country; provinces whose
+// cities all belong to others follow their cities
+function deadLand(){let ch=false;
+  for(const n of G.nations){if(n.alive||!G.cities.some(c=>c.owner===n.id))continue;
+    n.alive=true;n.atWar=false;n.overlord=-1;n.faction=-1;n.warEx=0;n.stability=Math.max(n.stability||0,35);relocateCapital(n);ch=true;
+    if(n.origCap==null||G.cities[n.origCap]?.owner!==n.id)n.origCap=n.capital;
+    news(`${flag(n,'sm')} <b>${esc(n.name)}</b> has re-established itself in the territory it still holds.`,[n.id],'warn')}
+  for(const p of G.provs){if(!p.cities.length||(nat(p.owner)?.alive&&p.cities.some(id=>G.cities[id].owner===p.owner||G.cities[id].occ)))continue;const m=new Map();for(const id of p.cities){const o=G.cities[id].owner;if(nat(o)?.alive)m.set(o,(m.get(o)||0)+Math.sqrt(G.cities[id].upop)+1)}
+    let best=-1,bv=-1;for(const [k,v] of m)if(v>bv){bv=v;best=k}if(best>=0){p.owner=best;p.occ=null;ch=true}}
+  if(ch){rebuildWarSet();G.bordersDirty=true;G.mapDirty=true}}
 function eliminate(i,by){const n=nat(i);if(!n.alive)return;
   for(const w of [...G.wars]){const s=sideOf(w,i);if(!s)continue;if(w[s].length===1){endWar(w,s==='att'?'def':'att','annex',false);continue}w[s].splice(w[s].indexOf(i),1);if(w.la===i)w.la=w.att[0];if(w.ld===i)w.ld=w.def[0]}
   n.alive=false;leaveFaction(i,true);for(const u of G.units)if(u.owner===i)killUnit(u);pruneUnits();
