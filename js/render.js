@@ -103,10 +103,10 @@ function renderMapLayer(){G.mapDirty=false;G.camT=0;RC.x=cam.x;RC.y=cam.y;RC.z=c
     c.lineWidth=occ?2:1.3;c.strokeStyle=occ?'#fff':'rgba(0,0,0,.85)';c.fillStyle=nc[0];
     if(sq){c.fillRect(sx-q,sy-q,2*q,2*q);c.strokeRect(sx-q,sy-q,2*q,2*q)}
     else{c.beginPath();c.arc(sx,sy,s,0,7);c.fill();c.stroke()}
-    if(isC)caps.push([sx,sy,Math.max(s,5.6*ms)]);
+    const capR=isC?q*1.5:0;if(isC)caps.push([sx,sy-q-2.5-capR*.85,capR]);   // the capital star sits above the city
     if(selC.has(ct.id)){c.strokeStyle='#ffd84a';c.lineWidth=2;c.beginPath();c.arc(sx,sy,s+5,0,7);c.stroke()}
-    if(ct.res&&(z>3||G.mapMode==='res')){const R=RINFO[ct.res.t],im=icoImg(R.i,resCol(ct.res.t)),y=sy-s-11;c.fillStyle='rgba(0,0,0,.75)';c.fillRect(sx-7,y-7,14,14);if(im.complete)c.drawImage(im,sx-6,y-6,12,12)}}
-  for(const [sx,sy,s] of caps){star(c,sx,sy,s*1.05);c.fillStyle='#fff';c.fill();c.lineWidth=1;c.strokeStyle='#000';c.stroke()}
+    if(ct.res&&(z>3||G.mapMode==='res')){const R=RINFO[ct.res.t],im=icoImg(R.i,resCol(ct.res.t)),y=sy-s-11-(isC?capR*2:0);c.fillStyle='rgba(0,0,0,.75)';c.fillRect(sx-7,y-7,14,14);if(im.complete)c.drawImage(im,sx-6,y-6,12,12)}}
+  for(const [sx,sy,s] of caps){star(c,sx,sy,s);c.fillStyle='#fff';c.fill();c.lineWidth=1.2;c.strokeStyle='#000';c.stroke()}
   if(z<4){c.textAlign='center';for(const n of G.nations){if(!n.alive||!n.lab)continue;const px=Math.min(36,Math.sqrt(n.lab.a)*1.25*z);if(px<8)continue;const [sx,sy]=toScr(n.lab.x,n.lab.y);if(sx<-300||sx>W+300||sy<-50||sy>H+50)continue;
     c.font=`bold ${px}px ${FONT}`;c.lineWidth=Math.max(2,px/6);c.strokeStyle='rgba(0,0,0,.55)';const t=n.name.toUpperCase();c.strokeText(t,sx,sy);c.fillStyle='rgba(255,255,255,.85)';c.fillText(t,sx,sy)}}}
 // Bright "neon" version of a nation's colour for city markers: [marker, halo]
