@@ -38,7 +38,8 @@ up to date unless the owner asks.
   Nuclear Weapons Programme tech. The AI researches too.
 - Multiplayer (js/net.js, js/room.js, js/mp.js, js/lobby.js, js/chat.js; chat goes through the host, which relays it;
   nation panels show "Leader: AI" or the player name): WebRTC, host-authoritative star. Players join with a
-  room code (handshake via free public MQTT brokers, AES-encrypted, no account) or copy-paste invite codes; tabs of one
+  room code (handshake via free public MQTT brokers, AES-encrypted, no account) or copy-paste invite codes. If the
+  direct WebRTC link fails (different home networks), room-code players are relayed through the brokers; tabs of one
   browser link over BroadcastChannel. No server of our own and no sign-up: keep it that way.
   No lobby slots: a max-players limit (up to every nation), then everyone picks on the normal start screen; the game
   begins when the host picks. Players (MP.pl) are separate from nations: anyone can switch nation mid-game

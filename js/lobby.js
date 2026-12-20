@@ -114,7 +114,7 @@ function renderGuestLobby(){const I=LB.info,con=MP.host&&MP.host.open;
 async function guestAnswer(){if(LB.busy)return;LB.busy=true;LB.err='';renderLobby();
   try{const p=await netAnswer(LB.offer);LB.answer=p.code;guestPeer(p)}
   catch(e){LB.err=e.message}LB.busy=false;renderLobby()}
-function guestPeer(p){MP.host=p;
+function guestPeer(p){MP.host=p;p.onskip=()=>p.send({t:"resync"});
   p.onopen=()=>{pubUnwatch();MP.role='guest';p.send({t:'name',name:LB.name||'Player'});LB.status='';if(LB.mode)renderLobby()};
   p.onmsg=guestMsg;p.onclose=()=>{if(G.started&&MP.role==='guest')return hostLost();
     const was=MP.role==='guest';MP.role=null;MP.host=null;MP.taken=new Map();LB.answer='';LB.info=null;
