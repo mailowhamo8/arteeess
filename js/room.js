@@ -51,21 +51,22 @@ class Room{
   close(){for(const c of this.cl)c.close();this.cl=[]}}
 
 /* ---- host side: open the room while a lobby or invite dialog is up ---- */
-const RM={code:'',room:null,gs:new Map(),guest:null};
-async function roomHostOpen(){if(RM.room)return;if(!RM.code)RM.code=newRoomCode();const r=new Room(RM.code,roomHostMsg);RM.room=r;r.onstate=()=>LB.mode&&renderLobby();
-  r.sub('/h');await r.open();if(LB.mode)renderLobby()}
-function roomHostClose(){if(RM.room){RM.room.close();RM.room=null;RM.gs.clear()}}
-async function roomHostMsg(m){const r=RM.room;if(!r||!LB.mode||typeof m.gid!=='string')return;const to='/g/'+m.gid.slice(0,32);
-  if(m.t==='hello'){const known=RM.gs.get(m.gid);
-    if(known){if(known.peer&&!known.peer.open&&known.code&&known.gid===m.gid)r.send(to,{t:'offer',code:known.code});return}   // guest has not got the offer yet: resend it
-    let i;if(LB.mode==='invite'){const s=LB.slots[0];if(!s||s.nation<0)return r.send(to,{t:'err',msg:'The host has not picked a nation for you yet. Try again in a moment.'});
-      if(s.peer||s.busy)return r.send(to,{t:'err',msg:'The host is already connecting another player. Try again in a moment.'});i=0}
-    else{i=LB.slots.findIndex(s=>s.type==='human'&&!s.peer&&!s.busy);if(i<0&&LB.slots.length<MAX_GUESTS){LB.slots.push(newSlot());i=LB.slots.length-1}
-      if(i<0)return r.send(to,{t:'err',msg:'This game is full.'})}
-    const s=LB.slots[i];s.gid=m.gid;s.name=String(m.name||'').slice(0,24);RM.gs.set(m.gid,s);
-    const p=await lobbyInvite(i);if(!p||s.peer!==p){RM.gs.delete(m.gid);return r.send(to,{t:'err',msg:'The host could not create a connection. Try again.'})}
-    s.status='Connecting '+(s.name||'a player')+'…';renderLobby();r.send(to,{t:'offer',code:p.code})}
-  else if(m.t==='answer'){const s=RM.gs.get(m.gid);if(!s||!s.peer||s.peer.open||s.gid!==m.gid)return;s.ans=String(m.code||'');lobbyConnect(LB.slots.indexOf(s))}}
+const RM={code:'',room:null,gs:new Map(),guest:null};   // gs: guests connecting through the room (id -> {name,peer,code})
+async function roomHostOpen(){if(RM.room)return;if(!RM.code)RM.code=newRoomCode();const r=new Room(RM.code,roomHostMsg);RM.room=r;r.onstate=()=>mpRefresh();
+  r.sub('/h');await r.open();mpRefresh()}
+function roomHostClose(){if(RM.room){RM.room.close();RM.room=null;for(const e of RM.gs.values())e.peer&&e.peer.close();RM.gs.clear()}}
+async function roomHostMsg(m){const r=RM.room;if(!r||MP.role!=='host'||typeof m.gid!=='string')return;const gid=m.gid.slice(0,32),to='/g/'+gid;
+  if(m.t==='hello'){const e=RM.gs.get(gid);
+    if(e){if(e.code&&!e.peer.open)r.send(to,{t:'offer',code:e.code});return}   // the guest has not got the offer yet: resend it
+    if(mpCount()>=LB.max)return r.send(to,{t:'err',msg:`This game is full (${LB.max} players). Ask the host to raise the limit.`});
+    const en={name:String(m.name||'').slice(0,24)||'Player',peer:null,code:''};RM.gs.set(gid,en);mpRefresh();
+    let p;try{p=await netOffer()}catch(err){RM.gs.delete(gid);mpRefresh();return r.send(to,{t:'err',msg:'The host could not create a connection. Try again.'})}
+    en.peer=p;en.code=p.code;
+    p.onopen=()=>{RM.gs.delete(gid);mpAddPlayer(p,en.name)};
+    p.onclose=()=>{if(RM.gs.get(gid)===en){RM.gs.delete(gid);mpRefresh()}};
+    setTimeout(()=>{if(!p.open&&!p.closed)p.close()},45000);   // never connected: free the place
+    r.send(to,{t:'offer',code:p.code})}
+  else if(m.t==='answer'){const e=RM.gs.get(gid);if(!e||!e.peer||e.peer.open)return;netAcceptAnswer(e.peer,String(m.code||'')).catch(()=>{})}}
 
 /* ---- guest side ---- */
 async function roomJoin(code){if(roomNorm(code).length!==6){LB.err='A room code has 6 letters and numbers, like K7Q-M3H.';return renderLobby()}

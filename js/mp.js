@@ -86,6 +86,9 @@ function guestDom(){const o={};for(const el of document.querySelectorAll('#mbox 
     if(el.type==='radio'){if(el.checked&&el.name)o[`input[name=${el.name}]:checked`]={value:el.value,checked:true};continue}if(el.id)o['#'+el.id]={value:el.value,checked:el.checked}}return o}
 function mpSend(f,args){const h=MP.host;if(!h)return;h.send({t:'cmd',f,a:enc(args),ui:uiEnc(uiGet()),dom:guestDom()})}
 ORIG.act=act;window.act=function(a,d){
+  // a guest on the start screen picks locally and asks the host for the nation
+  if(MP.role==='guest'&&!G.started){if(a==='play')return guestClaim(G.startSel);if(a==='startpick')return ORIG.act(a,d)}
+  if(MP.role==='host'&&G.started&&(a==='svload'||a==='svimport'))return feed('Loading a save is not available while hosting a multiplayer game.','warn',null,3500);
   if(MP.role==='guest'&&!LOCAL_ACTS.has(a)&&!a.startsWith('mp')){if(GUEST_BLOCK.has(a))return feed('Only the host can do that in a multiplayer game.','warn',null,2500);sfx('click');mpSend('act',[a,Object.assign({},d)]);return}
   return ORIG.act(a,d)};
 for(const f of FWD){ORIG[f]=window[f];window[f]=function(...a){if(MP.role==='guest'){mpSend(f,a);return f==='orderBoard'?a[0].length:true}return ORIG[f].apply(this,a)}}
@@ -194,10 +197,13 @@ function mpGuestFrame(dt){if(!G.started)return;const k=Math.min(1,dt/180);
 
 /* ---- connection events (called by js/net.js / js/lobby.js) ---- */
 function hostMsg(g,m){if(m.t==='cmd')hostCmd(g,m);else if(m.t==='askr')askAnswer(m.id,!!m.yes);else if(m.t==='resync'){const p=MP.peers.get(g);if(p)p.needSnap=true}else if(m.t==='name'){MP.names.set(g,String(m.name||'').slice(0,24));MP.dirty=true}}
-function guestMsg(m){if(m.t==='snap'){const first=!G.started;guestSnap(m.s,m.nation);if(first){if(typeof LB!=='undefined')LB.mode=null;ORIG.closeModal();startGame(m.nation);MP.me=m.nation;feed('Connected to the host. You lead your nation exactly as in single-player; the host runs the world.','good',null,8000)}guestRefresh()}
+function guestMsg(m){if(m.t==='snap'){
+    // no nation yet (choosing on the start screen): just bring the world up to date
+    if(m.nation<0){if(!G.started){guestSnap(m.s,-1);if($('#slist'))renderStartList()}return}
+    const first=!G.started,sw=!first&&m.nation!==G.player,old=G.player;guestSnap(m.s,m.nation);if(sw)localSwitch(m.nation,old);if(first){if(typeof LB!=='undefined')LB.mode=null;ORIG.closeModal();startGame(m.nation);MP.me=m.nation;feed('Connected to the host. You lead your nation exactly as in single-player; the host runs the world.','good',null,8000)}guestRefresh()}
   else if(m.t==='d'){if(G.started)guestDelta(m)}else if(m.t==='fx'){if(G.started)guestFx(m)}else if(typeof lobbyMsg==='function')lobbyMsg(m)}
 function guestLeft(g){const n=nat(g),nm=MP.names.get(g)||'A player';(MP.left||(MP.left=new Set())).add(g);MP.peers.delete(g);HUI.delete(g);if(G.started&&G.hum.has(g)){G.hum.delete(g);MP.dirty=true;
-  feed(`<b>${esc(nm)}</b> disconnected. The AI now runs ${n?flag(n,'sm')+' <b>'+esc(n.name)+'</b>':'their nation'}; invite them again from Settings to hand it back.`,'warn',null,10000)}
+  feed(`<b>${esc(nm)}</b> disconnected. The AI now runs ${n?flag(n,'sm')+' <b>'+esc(n.name)+'</b>':'their nation'}; they can rejoin with the room code and pick it again.`,'warn',null,10000)}
   for(const [id,a] of MP.asks)if(a.g===g)MP.asks.delete(id)}
 function hostLost(){if(!G.started)return;MP.role=null;MP.host=null;G.hum=new Set([G.player]);G.paused=true;renderSpeed();
   ORIG.modal(`<div class="ph"><h2>Connection to the host lost</h2></div><div class="pb"><p>The multiplayer game has ended for you. You can keep playing this world on your own from where it stopped (the AI takes over the other players), or reload to start again.</p><div class="btns"><button data-act="closemodal">Keep playing offline</button><button onclick="location.reload()">Main menu</button></div></div>`)}

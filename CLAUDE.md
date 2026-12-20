@@ -38,6 +38,10 @@ up to date unless the owner asks.
 - Multiplayer (js/net.js, js/room.js, js/mp.js, js/lobby.js): WebRTC, host-authoritative star. Players join with a
   room code (handshake via free public MQTT brokers, AES-encrypted, no account) or copy-paste invite codes; tabs of one
   browser link over BroadcastChannel. No server of our own and no sign-up: keep it that way.
+  No lobby slots: a max-players limit (up to every nation), then everyone picks on the normal start screen; the game
+  begins when the host picks. Players (MP.pl) are separate from nations: anyone can switch nation mid-game
+  (Settings > Switch nation, also in single-player); a nation nobody leads is run by the AI. Friends can join a running
+  game with the room code. The privacy notice is a one-line summary with expandable details.
   The host runs the whole simulation; guests send commands and get state deltas. Humans are `G.hum`; any nation
   not in it is AI-run, and a guest who drops is handed to the AI. Code meant only for human players must use
   `isHuman(id)` / `toP(id,fn)` / `inCtx(id,fn)` / `humans()`, never a bare `id===G.player` check (G.player is only
