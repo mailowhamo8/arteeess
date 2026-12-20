@@ -21,25 +21,25 @@ const fmtA=v=>v>=100?fmt(v):(+v.toFixed(1)).toString();
    Returns {ok, why:[reasons against], note:[context]} */
 function tradeView(dec,other,r,amt,price,kind,days,sells){const D=nat(dec),O=nat(other),mk=mprice(r),rel=op(dec,other),why=[],note=[],R=RINFO[r].n;
   if(atWar(dec,other))return{ok:false,why:['We are at war.'],note};
-  if(D.sanc.has(other)||O.sanc.has(dec))return{ok:false,why:['Sanctions are in force between us.'],note};
-  if(rel<-30)why.push('Our relations are too poor to trade.');
+  if(D.sanc.has(other)||O.sanc.has(dec))return{ok:false,why:['There are sanctions between us.'],note};
+  if(rel<-30)why.push('Our relations are too bad to trade.');
   const lean=clamp(rel/400,-.12,.2);   // friends give better terms
   if(sells){const stock=D.res[r]||0,use=D.cons?.[r]||0,bal=resBalance(D,r)-dealsOut(dec,r),reserve=Math.max(8,use*30);
     if(kind==='rec'){const spare=Math.max(0,bal)+Math.max(0,stock-reserve)/days;note.push(`They produce ${fmtA(D.prod?.[r]||0)}/day, use ${fmtA(use)}/day${dealsOut(dec,r)?`, already export ${fmtA(dealsOut(dec,r))}/day`:''}, hold ${fmtA(stock)}.`);
-      if(amt>spare+1e-6)why.push(spare<.05?`We have no ${R} to spare for a regular supply.`:`We can only sustain about ${fmtA(spare)} ${R}/day.`)}
+      if(amt>spare+1e-6)why.push(spare<.05?`We have no ${R} to spare for a regular supply.`:`We can only keep up about ${fmtA(spare)} ${R}/day.`)}
     else{const spare=Math.max(0,stock-reserve);note.push(`They hold ${fmtA(stock)} ${R} and keep ${fmtA(reserve)} in reserve.`);
       if(amt>spare+1e-6)why.push(spare<1?`We have no ${R} to spare.`:`We can spare at most ${fmtA(spare)} ${R}.`)}
     const scarce=bal<=0,minP=mk*(.95-lean)*(scarce?1.15:1);
-    if(price<minP-1e-6)why.push(`Too cheap — we want at least $${minP.toFixed(2)} each (market $${mk.toFixed(2)}).`)}
+    if(price<minP-1e-6)why.push(`Too cheap. We want at least $${minP.toFixed(2)} each (market $${mk.toFixed(2)}).`)}
   else{const stock=D.res[r]||0,use=D.cons?.[r]||0,need=resNeed(D,r),urgent=need>0&&stock<Math.max(use,need)*10,cost=amt*price;
-    note.push(`They use ${fmtA(use)}/day, produce ${fmtA(D.prod?.[r]||0)}/day${dealsIn(dec,r)?`, import ${fmtA(dealsIn(dec,r))}/day`:''}, hold ${fmtA(stock)}${need>0?` — short ${fmtA(need)}/day`:''}.`);
+    note.push(`They use ${fmtA(use)}/day, produce ${fmtA(D.prod?.[r]||0)}/day${dealsIn(dec,r)?`, import ${fmtA(dealsIn(dec,r))}/day`:''}, hold ${fmtA(stock)}${need>0?`, short ${fmtA(need)}/day`:''}.`);
     const bargain=price<=mk*.75&&D.money>cost*(kind==='rec'?days:1)*3;
     if(kind==='rec'){if(need<.05&&!bargain)why.push(`We don't need a regular supply of ${R}.`);else if(!bargain&&amt>need*1.5+.5)why.push(`We only need about ${fmtA(need)} ${R}/day.`);
       if(D.net<cost*1.25&&D.money<cost*days*.6)why.push(`We can't afford $${fmt(cost)}/day (net income $${fmt(D.net)}/day).`)}
-    else{const want=Math.max(0,Math.max(use,need)*90-stock);if(want<1&&!bargain)why.push(`We have enough ${R} stockpiled.`);else if(!bargain&&amt>want*1.5+2)why.push(`We only want about ${fmtA(want)} ${R}.`);
+    else{const want=Math.max(0,Math.max(use,need)*90-stock);if(want<1&&!bargain)why.push(`We have enough ${R} stored.`);else if(!bargain&&amt>want*1.5+2)why.push(`We only want about ${fmtA(want)} ${R}.`);
       if(cost>D.money*.6)why.push(`We can't afford $${fmt(cost)} right now.`)}
-    const maxP=mk*(1.1+lean+(urgent?.3:0));if(price>maxP+1e-6)why.push(`Too expensive — we'd pay at most $${maxP.toFixed(2)} each (market $${mk.toFixed(2)}).`);
-    if(urgent)note.push('They need this badly and will pay a premium.')}
+    const maxP=mk*(1.1+lean+(urgent?.3:0));if(price>maxP+1e-6)why.push(`Too expensive. We'd pay at most $${maxP.toFixed(2)} each (market $${mk.toFixed(2)}).`);
+    if(urgent)note.push('They need this badly and will pay extra.')}
   return{ok:!why.length,why,note}}
 // Can the player's own side carry it out?
 function tradeSelfCheck(seller,buyer,r,amt,price,kind,days){const S=nat(seller),B=nat(buyer);
@@ -51,9 +51,9 @@ const dealTxt=(seller,buyer,r,amt,price,kind,days)=>kind==='once'?`${fmtA(amt)} 
 /* Propose a deal. initiator proposes to the other side; returns null on success or a reason string. */
 function proposeDeal(seller,buyer,r,amt,price,kind,days,initiator){const other=initiator===seller?buyer:seller,S=nat(seller),B=nat(buyer);
   const self=tradeSelfCheck(seller,buyer,r,amt,price,kind,days);if(self)return self;
-  const done=()=>{if(kind==='once'){const e=tradeSelfCheck(seller,buyer,r,amt,price,kind,days)||((S.res[r]||0)<amt?'no stock':B.money<amt*price?'no money':null);if(e)return feed('The deal fell through — '+e,'warn',null,3000);execOnce(seller,buyer,r,amt,price)}
+  const done=()=>{if(kind==='once'){const e=tradeSelfCheck(seller,buyer,r,amt,price,kind,days)||((S.res[r]||0)<amt?'no stock':B.money<amt*price?'no money':null);if(e)return feed('The deal fell through: '+e,'warn',null,3000);execOnce(seller,buyer,r,amt,price)}
     else addDeal(seller,buyer,r,amt,price,days);
-    if((isHuman(seller)||isHuman(buyer)))forP([seller,buyer],()=>{feed(`Trade agreed: ${seller===G.player?'you sell to':'you buy from'} ${flag(nat(seller===G.player?buyer:seller),'sm')} <b>${esc(nat(seller===G.player?buyer:seller).name)}</b> — ${dealTxt(seller,buyer,r,amt,price,kind,days)}.`,'good',null,4500)});sfx('click')};
+    if((isHuman(seller)||isHuman(buyer)))forP([seller,buyer],()=>{feed(`Trade agreed: ${seller===G.player?'you sell to':'you buy from'} ${flag(nat(seller===G.player?buyer:seller),'sm')} <b>${esc(nat(seller===G.player?buyer:seller).name)}</b>: ${dealTxt(seller,buyer,r,amt,price,kind,days)}.`,'good',null,4500)});sfx('click')};
   if(isHuman(other)){pushP(other);try{if(!canAskPlayer(initiator,'trade'))return'busy';
     ask(`${flag(nat(initiator),'sm')} <b>${esc(nat(initiator).name)}</b> offers to <b>${initiator===seller?'sell you':'buy from you'}</b> ${dealTxt(seller,buyer,r,amt,price,kind,days)}.`,done,()=>addOp(initiator,G.player,-2));return null}finally{popP()}}
   const v=tradeView(other,initiator,r,amt,price,kind,days,other===seller);
@@ -66,10 +66,10 @@ function dailyDeals(){for(const d of G.deals){const f=nat(d.from),t=nat(d.to);
   if((f.res[d.r]||0)>=d.amt&&t.money>=d.amt*d.price){f.res[d.r]-=d.amt;t.res[d.r]=(t.res[d.r]||0)+d.amt;t.money-=d.amt*d.price;f.money+=d.amt*d.price;d.del+=d.amt;d.miss=0}
   else{d.miss=(d.miss||0)+1;d.lastMiss=(f.res[d.r]||0)<d.amt?'seller':'buyer';
     if(d.miss>=7){d.days=0;const who=d.lastMiss==='seller'?f:t;addOp(d.lastMiss==='seller'?d.to:d.from,who.id,-15);
-      if((isHuman(d.from)||isHuman(d.to)))forP([d.from,d.to],()=>{feed(`Trade deal for ${RINFO[d.r].n} between ${esc(f.name)} and ${esc(t.name)} collapsed — ${esc(who.name)} ${d.lastMiss==='seller'?'could not deliver':'could not pay'} for a week.`,'warn',null,6000)});continue}}
+      if((isHuman(d.from)||isHuman(d.to)))forP([d.from,d.to],()=>{feed(`Trade deal for ${RINFO[d.r].n} between ${esc(f.name)} and ${esc(t.name)} broke down: ${esc(who.name)} ${d.lastMiss==='seller'?'could not deliver':'could not pay'} for a week.`,'warn',null,6000)});continue}}
   d.days--;if(d.days<=0&&(isHuman(d.from)||isHuman(d.to)))forP([d.from,d.to],()=>{feed(`Trade deal with ${esc(nat(d.from===G.player?d.to:d.from).name)} for ${RINFO[d.r].n} has ended.`,'',null,3500)});}
   G.deals=G.deals.filter(d=>d.days>0)}
-function cancelDeal(id){const i=G.deals.findIndex(d=>d.id===id);if(i<0)return;const d=G.deals[i],o=d.from===G.player?d.to:d.from;G.deals.splice(i,1);addOp(o,G.player,-10);feed(`Trade deal cancelled — ${esc(nat(o).name)} is not pleased.`,'warn',null,3000)}
+function cancelDeal(id){const i=G.deals.findIndex(d=>d.id===id);if(i<0)return;const d=G.deals[i],o=d.from===G.player?d.to:d.from;G.deals.splice(i,1);addOp(o,G.player,-10);feed(`Trade deal cancelled. ${esc(nat(o).name)} is not happy.`,'warn',null,3000)}
 
 /* ---- AI trading: cover real shortages, sell real surpluses (to AIs and to the player) ---- */
 const TRADE_R=['oil','iron','copper','aluminum','phosphate','steel','electronics','motor','fertilizer','uranium','gold'];
@@ -94,13 +94,13 @@ function tradeDialog(id){const o=nat(id),me=nat(G.player);const best=RES.slice()
   TD={id,dir:'buy',kind:'rec',r:resNeed(me,best)>0?best:'oil',amt:2,price:+mprice('oil').toFixed(2),days:180};TD.price=+mprice(TD.r).toFixed(2);
   modal(`<div class="ph">${flag(o,'big')}<div><h2>Trade with ${esc(o.name)}</h2><div class="sub">Relations ${Math.round(op(id,G.player))} · Treasury $${fmt(o.money)} · Net $${fmt(o.net)}/day</div></div><button class="x" data-act="closemodal">X</button></div><div class="pb" id="tdbody"></div>`);renderTrade()}
 function tradeRes(){const o=nat(TD.id),me=nat(G.player);return RES.map(r=>{const ob=resBalance(o,r)-dealsOut(o.id,r),mb=resBalance(me,r)-dealsOut(me.id,r),on=r===TD.r;
-  const hint=TD.dir==='buy'?(ob>.05?`<span class="g">+${fmtA(ob)}/d</span>`:(o.res[r]||0)>20?`${fmtA(o.res[r])}`:'<span class="mut">—</span>'):(resNeed(o,r)>.05?`<span class="y">needs ${fmtA(resNeed(o,r))}/d</span>`:'<span class="mut">—</span>');
+  const hint=TD.dir==='buy'?(ob>.05?`<span class="g">+${fmtA(ob)}/d</span>`:(o.res[r]||0)>20?`${fmtA(o.res[r])}`:'<span class="mut">-</span>'):(resNeed(o,r)>.05?`<span class="y">needs ${fmtA(resNeed(o,r))}/d</span>`:'<span class="mut">-</span>');
   return`<button class="tres${on?' on':''}" data-act="tdset" data-t="r" data-v="${r}" data-tip="res:${r}"><b>${RINFO[r].i?ico(RINFO[r].i,resCol(r)):''} ${RINFO[r].n}</b><small>${hint}</small><small class="mut">you ${fmtA(me.res[r]||0)}${Math.abs(mb)>.05?` (${mb>0?'+':''}${fmtA(mb)}/d)`:''}</small></button>`}).join('')}
 function renderTrade(){if(!TD||!$('#tdbody'))return;const o=nat(TD.id),me=nat(G.player),mk=mprice(TD.r),R=RINFO[TD.r].n,rec=TD.kind==='rec';
   const seller=TD.dir==='buy'?TD.id:G.player,buyer=TD.dir==='buy'?G.player:TD.id;
   const v=tradeView(TD.id,G.player,TD.r,TD.amt,TD.price,TD.kind,TD.days,TD.dir==='buy'),self=tradeSelfCheck(seller,buyer,TD.r,TD.amt,TD.price,TD.kind,TD.days);
   const tot=TD.amt*TD.price,seg=(k,val,lab)=>`<button class="${TD[k]===val?'on':''}" data-act="tdset" data-t="${k}" data-v="${val}">${lab}</button>`;
-  $('#tdbody').innerHTML=`<div class="tseg">${seg('dir','buy','We buy')}${seg('dir','sell','We sell')}</div><div class="tseg">${seg('kind','rec','Recurring')}${seg('kind','once','One-time')}</div>
+  $('#tdbody').innerHTML=`<div class="tseg">${seg('dir','buy','We buy')}${seg('dir','sell','We sell')}</div><div class="tseg">${seg('kind','rec','Repeating')}${seg('kind','once','One-time')}</div>
    <div class="sec">Resource <span class="mut">(${TD.dir==='buy'?'their surplus':'what they need'} · your stock)</span></div><div class="tgrid">${tradeRes()}</div>
    <div class="grid2" style="margin-top:8px"><label>${rec?'Amount per day':'Amount'}<br><input id="tdamt" type="number" min="${rec?.5:1}" step="${rec?.5:1}" value="${TD.amt}"></label>
    <label>Price each ($) <span class="mut">market ${mk.toFixed(2)}</span><br><input id="tdprice" type="number" min="0.01" step="0.05" value="${TD.price}"></label>
@@ -113,4 +113,4 @@ function renderTrade(){if(!TD||!$('#tdbody'))return;const o=nat(TD.id),me=nat(G.
 function tdSet(k,v){if(k==='r'){TD.r=v;TD.price=+mprice(v).toFixed(2)}else if(k==='price')TD.price=+v;else{TD[k]=v;if(k==='kind')TD.amt=v==='once'?20:2}renderTrade()}
 function tdSend(){const seller=TD.dir==='buy'?TD.id:G.player,buyer=TD.dir==='buy'?G.player:TD.id;const e=proposeDeal(seller,buyer,TD.r,TD.amt,TD.price,TD.kind,TD.days,G.player);if(!e){closeModal();renderBig()}else renderTrade()}
 function dealsHTML(){const my=G.deals.filter(d=>d.from===G.player||d.to===G.player);if(!my.length)return'<div class="mut">No active deals. Open a nation and click Trade.</div>';
-  return my.map(d=>{const sell=d.from===G.player,o=nat(sell?d.to:d.from);return`<div class="card">${fb(o)}<div class="t"><b>${sell?'Selling to':'Buying from'} ${esc(o.name)}</b><small>${fmtA(d.amt)} ${RINFO[d.r].n}/day at $${d.price.toFixed(2)} · <span class="${sell?'g':'r'}">${sell?'+':'−'}$${fmt(d.amt*d.price)}/day</span> · ${d.days} days left</small>${d.miss?`<small class="r">Missed ${d.miss} deliver${d.miss>1?'ies':'y'} — ${d.lastMiss==='seller'?(sell?'you lack the goods':'they lack the goods'):(sell?'they cannot pay':'you cannot pay')} (7 ends the deal)</small>`:`<small class="mut">Delivered ${fmtA(d.del||0)} so far</small>`}</div>${btn('Cancel','','canceldeal',d.id,'data-tip="Cancel the deal (−10 relations)"')}</div>`}).join('')}
+  return my.map(d=>{const sell=d.from===G.player,o=nat(sell?d.to:d.from);return`<div class="card">${fb(o)}<div class="t"><b>${sell?'Selling to':'Buying from'} ${esc(o.name)}</b><small>${fmtA(d.amt)} ${RINFO[d.r].n}/day at $${d.price.toFixed(2)} · <span class="${sell?'g':'r'}">${sell?'+':'−'}$${fmt(d.amt*d.price)}/day</span> · ${d.days} days left</small>${d.miss?`<small class="r">Missed ${d.miss} deliver${d.miss>1?'ies':'y'}: ${d.lastMiss==='seller'?(sell?'you lack the goods':'they lack the goods'):(sell?'they cannot pay':'you cannot pay')} (7 ends the deal)</small>`:`<small class="mut">Delivered ${fmtA(d.del||0)} so far</small>`}</div>${btn('Cancel','','canceldeal',d.id,'data-tip="Cancel the deal (−10 relations)"')}</div>`}).join('')}

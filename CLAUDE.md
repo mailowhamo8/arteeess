@@ -52,6 +52,10 @@ up to date unless the owner asks.
 - Sound effects for key events are the owner's recorded samples in `sounds/` (mapped in SAMPLES in js/audio.js:
   building completed, war declared by/against/enemy, justification ready, event pop-up, faction joined, alerts,
   news pop-up, world news, peace treaty). Clicks, battles and missiles stay synthesised; music stays procedural.
+- Game text: no em dashes, and plain simple words (about a 12-year-old's reading level). Keep the game terms
+  consistent (Stability, Manpower, Justify, Annex, Puppet, Separate peace, Give in, Take Control, Occupy & Divide...).
+- Music is the original built-in score in js/music.js (written pieces: two for peace, two war marches; switches
+  with the player's war state). Players can still load their own music files.
 - UI uses drawn SVG icons (no emoji) and square corners, except city dots.
 
 ## Notes

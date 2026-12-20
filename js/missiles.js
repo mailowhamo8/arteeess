@@ -39,7 +39,7 @@ function nukeImpact(o,x,y){const N=nat(o),hitN=new Map();let main=null,bd=1e18;
   for(const [t,k] of hitN){const T=nat(t);if(t!==o)(T.nukedBy=T.nukedBy||{})[o]=G.day;T.stability-=8+14*k;T.warEx=addWarEx(T,6+10*k);if(t!==o)addOp(t,o,-60,-20)}
   N.stability-=6;for(const m of G.nations)if(m.alive&&m.id!==o&&!hitN.has(m.id))addOp(m.id,o,-25,-8);
   G.blasts.push({x,y,t:performance.now()});sfx('nuke');G.mapDirty=true;
-  const txt=`${ico('rad')} Nuclear detonation${main?` over <b>${esc(main.name)}</b>`:''}, fired by ${flag(N,'sm')} <b>${esc(N.name)}</b>.`;
+  const txt=`${ico('rad')} Nuclear blast${main?` over <b>${esc(main.name)}</b>`:''}, fired by ${flag(N,'sm')} <b>${esc(N.name)}</b>.`;
   for(const h of humans())inCtx(h,()=>{if(o===h||hitN.has(h))feed(txt,'war',null,12000);else news1(txt,[o,...hitN.keys()],'war',8000)})}
 // daily: auto-target missiles fire at the most populous enemy cities not already struck or targeted, one city each
 function autoNukes(){const by=new Map();for(const m of G.msl)if(m.st===0&&(m.auto||(!isHuman(m.o)&&m.aiAuto))){if(!by.has(m.o))by.set(m.o,[]);by.get(m.o).push(m)}
@@ -56,7 +56,7 @@ function missileBar(el){const ms=G.msl.filter(m=>G.msel.has(m.id)&&m.st===0);if(
   const at=new Map();for(const m of ms)at.set(m.c,(at.get(m.c)||0)+1);const auto=ms.every(m=>m.auto),all=G.msl.filter(m=>m.st===0&&m.o===G.player).length;
   el.innerHTML=`<div class="ugrp"><div class="ug nk">${uicon('nuke',nat(G.player).col)}<b>${ms.length}</b><small>missile${ms.length>1?'s':''}</small></div></div>
   <div class="ust"><small>${[...at].map(([c,k])=>`${k} at ${esc(G.cities[c].name)}`).join(' · ')}</small><small class="mut">Left-click enemy land to fire · each click fires one · blast radius ≈1.3°</small></div>
-  <div class="btns">${all>ms.length?`<button data-act="nkall">Select all ${all}</button>`:''}<button class="${auto?'on':''}" data-act="nkauto" data-tip="Missiles fire by themselves at the most populous enemy cities (one city each), as soon as we are at war">Auto-target ${auto?'ON':'OFF'}</button><button data-act="nkclear">×</button></div>`;return true}
+  <div class="btns">${all>ms.length?`<button data-act="nkall">Select all ${all}</button>`:''}<button class="${auto?'on':''}" data-act="nkauto" data-tip="Missiles fire by themselves at the biggest enemy cities (one city each), as soon as we are at war">Auto-target ${auto?'ON':'OFF'}</button><button data-act="nkclear">×</button></div>`;return true}
 
 /* ---- Drawing ---- */
 function drawMissiles(){const z=cam.z,now=performance.now(),pl=G.player;G.mhit=[];

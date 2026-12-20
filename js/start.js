@@ -1,7 +1,7 @@
 'use strict';
 /* ================= START SCREEN ================= */
 function showStart(){$('#loading').classList.add('hidden');const s=$('#start');s.classList.remove('hidden');
-  s.innerHTML=`<div class="ph"><div><h2>WORLD ORDER</h2><div class="sub">Choose a nation — click the map or pick from the list</div></div></div>
+  s.innerHTML=`<div class="ph"><div><h2>WORLD ORDER</h2><div class="sub">Choose a nation: click the map or pick from the list</div></div></div>
   <div style="padding:0 10px 8px;display:flex;gap:4px"><input id="sq" placeholder="Search ${G.nations.filter(n=>n.alive).length} nations…" style="flex:1">${MP.role?'':'<button data-act="load">Load save</button>'}</div>
   ${MP.role?`<div class="mut" style="padding:0 10px 8px;font-size:12px">Multiplayer: pick your nation. ${MP.role==='host'?'The game begins when you pick yours; friends pick theirs before or after.':'You join the game as soon as the host has started and you pick.'} Greyed nations are taken.</div>`
   :`<div style="padding:0 10px 8px;display:flex;gap:4px"><button style="flex:1" data-act="mphost" data-tip="Play with friends: you host, they join with a room code you send them (e.g. on Discord)">Host multiplayer</button><button style="flex:1" data-act="mpjoin" data-tip="Join a friend's game with the room code they sent you">Join multiplayer</button></div>`}<div class="list" id="slist"></div><div id="sinfo" style="padding:10px" class="mut">No nation selected.</div>`;

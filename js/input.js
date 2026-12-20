@@ -41,8 +41,8 @@ function hover(e){const t=performance.now();if(t-lastHover<60)return;lastHover=t
   const u=G.started&&unitAt(e.clientX,e.clientY);if(u){G.hoverCity=null;showTip(unitTip(u),e);return}
   const [bx,by]=toBase(e.clientX,e.clientY),near=cityMarkerAt(bx,by);G.hoverCity=near?near.id:null;cv.style.cursor=near?'pointer':'';const p0=0,p=near?G.provs[near.prov]:provAt(bx,by);if(!p){hideTip();return}
   const o=nat(p.owner);let h=`<div class="th">${flag(o,'sm')} <b>${esc(p.name)}</b> <span class="mut">· ${esc(o.name)}</span></div>`;
-  if(p.occ)h+=`<div class="r">Occupied from ${esc(nat(p.occ.from).name)}</div>`;else if(p.core!==p.owner)h+=`<div class="mut">Core of ${esc(nat(p.core).name)} · integrating ${Math.round(p.integ/INTEG_DAYS*100)}%</div>`;
-  if(near){const c=near;h+=`<div style="margin-top:4px"><b>${esc(c.name)}</b>${nat(c.owner).capital===c.id?' ★ Capital':''}<br><span class="mut">${TIER_NAME[cityTier(c)]} · pop ${fmt(c.upop)}${c.res?` · ${RINFO[c.res.t].n}`:''}</span>${c.owner!==p.owner?`<br><span class="r">Held by ${esc(nat(c.owner).name)}</span>`:''}${c.cp?`<br><b class="r">Being occupied by ${esc(nat(c.cp.by).name)} — ${Math.round(c.cp.p*100)}%</b>`:''}</div>`}
+  if(p.occ)h+=`<div class="r">Occupied from ${esc(nat(p.occ.from).name)}</div>`;else if(p.core!==p.owner)h+=`<div class="mut">Core of ${esc(nat(p.core).name)} · absorbing ${Math.round(p.integ/INTEG_DAYS*100)}%</div>`;
+  if(near){const c=near;h+=`<div style="margin-top:4px"><b>${esc(c.name)}</b>${nat(c.owner).capital===c.id?' ★ Capital':''}<br><span class="mut">${TIER_NAME[cityTier(c)]} · pop ${fmt(c.upop)}${c.res?` · ${RINFO[c.res.t].n}`:''}</span>${c.owner!==p.owner?`<br><span class="r">Held by ${esc(nat(c.owner).name)}</span>`:''}${c.cp?`<br><b class="r">Being occupied by ${esc(nat(c.cp.by).name)}: ${Math.round(c.cp.p*100)}%</b>`:''}</div>`}
   else h+=`<div class="mut">${p.cities.length} cit${p.cities.length===1?'y':'ies'}</div>`;
   const tl=tileAt(bx,by);if(tl&&p.tiles.length>1){const o=tileHolder(tl),held=tl.cities.filter(id=>G.cities[id].owner!==p.owner).length;
     h+=`<div class="mut" style="margin-top:3px">Tile ${p.tiles.indexOf(tl.id)+1} of ${p.tiles.length} · ${tl.cities.length} cit${tl.cities.length===1?'y':'ies'}</div>`+(o!=null&&o!==p.owner?`<div class="r">Tile held by ${esc(nat(o).name)}</div>`:held?`<div class="r">${held}/${tl.cities.length} cities in this tile held by ${[...new Set(tl.cities.map(id=>G.cities[id].owner).filter(o=>o!==p.owner))].map(o=>esc(nat(o).name)).join(', ')}</div>`:'')}
@@ -87,7 +87,7 @@ function moveSelected(x,y,city,append=false){const us=selUnits();if(!us.length)r
   us.forEach((u,i)=>{const a=i*2.39996,r=k>1?Math.sqrt(i)*(onCity?Math.min(.5,2.4/Math.sqrt(k)):1.1):0;const ok=orderMove(u,x+Math.cos(a)*r,y+Math.sin(a)*r,false,append);if(!ok)fail++;else if(toLand&&u.cargo&&u.cargo.length){u.land=[x,y];ld++}});
   if(ld)feed('The fleet will land its troops on the nearest beach.','good',null,2500);
   const blk=us.filter(u=>u.blocked).length;us.forEach(u=>u.blocked=0);
-  if(blk){const v=cellAt(x,y),o=v>=0?nat(G.provs[v].owner):null;feed(`That is ${o?esc(o.name):'foreign'} territory — moving ${blk>1?blk+' units':'the unit'} to the border. Declare war or get military access (alliance) to go further.`,'warn',null,5000)}
-  if(fail)feed(`No route for ${fail} unit(s) — you need military access (allies) or a war with the land's owner.`,'warn',null,3500);sfx('recruit');
+  if(blk){const v=cellAt(x,y),o=v>=0?nat(G.provs[v].owner):null;feed(`That is ${o?esc(o.name):'foreign'} territory. Moving ${blk>1?blk+' units':'the unit'} to the border. Declare war or get military access (alliance) to go further.`,'warn',null,5000)}
+  if(fail)feed(`No route for ${fail} unit(s). You need military access (allies) or a war with the land's owner.`,'warn',null,3500);sfx('recruit');
   G.moveMark={x,y,t:performance.now()}}
 const selUnits=()=>G.units.filter(u=>!u.dead&&G.sel.units.has(u.id)&&u.owner===G.player);

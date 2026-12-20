@@ -26,7 +26,7 @@ function centerOn(x,y,z){if(z)cam.z=Math.max(minZoom(),z);cam.x=W/2-wrapX(x)*cam
 
 /* City size tiers (by real city population): tiny circle, circle, big circle, square (1M+), big square (5M+), huge square (10M+) */
 const cityTier=c=>c.upop>=1e7?5:c.upop>=5e6?4:c.upop>=1e6?3:c.upop>=3e5?2:c.upop>=1e5?1:0;
-const TIER_NAME=['Town','Small city','City','Metropolis (1M+)','Major metropolis (5M+)','Megacity (10M+)'];
+const TIER_NAME=['Town','Small city','City','Large city (1M+)','Huge city (5M+)','Megacity (10M+)'];
 const TIER_SZ=[2.8,3.7,4.8,5.6,7,8.8],TIER_MINZ=[2.3,1.4,.8,0,0,0];
 const cityScale=()=>clamp(.8+cam.z*.1,.85,1.8);
 const cityVis=(ct,z)=>z>=TIER_MINZ[cityTier(ct)]||nat(ct.owner).capital===ct.id||G.sel.city===ct.id||G.sel.cities.has(ct.id);

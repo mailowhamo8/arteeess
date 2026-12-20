@@ -23,7 +23,7 @@ function sameLandmass(b,pids){const out=new Set(),seen=new Set();
 // how nation b judges taking the cities `ids` from nation s: {worth, cost, max, no, why:[[text, value]]}
 function landEval(b,ids,s){const B=nat(b),Sn=nat(s),cs=ids.map(id=>G.cities[id]),why=[],no=[];
   if(B.sanc.has(s)||Sn.sanc.has(b))no.push('Sanctions are in place between us');
-  const o=op(b,s);if(o<-40)no.push('Relations are too poor');
+  const o=op(b,s);if(o<-40)no.push('Relations are too bad');
   if(B.stability<15)no.push('Too unstable to take on new land');
   // income and people
   const base=cs.reduce((t,c)=>t+bfCityVal(c),0);why.push([`Income and people (${cs.length} cit${cs.length>1?'ies':'y'})`,base]);
@@ -45,7 +45,7 @@ function landEval(b,ids,s){const B=nat(b),Sn=nat(s),cs=ids.map(id=>G.cities[id])
     const clean=tot?toB/tot:1;let split=0;for(const pid of reach){const p=G.provs[pid],give=new Set(R.get(pid).map(c=>c.id));
       if(p.cities.some(id=>!give.has(id)&&G.cities[id].owner!==b))split+=R.get(pid).length}
     const sp=split/joined.length,f=.15+.45*clean-.45*sp,v=vOf(joined)*f;adj+=v;
-    why.push([clean>.45&&sp<.3?'Joins their land with a clean border':sp>=.3?'Splits provinces: a ragged new border':'Joins their land, but the border is messy',v])}
+    why.push([clean>.45&&sp<.3?'Joins their land with a clean border':sp>=.3?'Splits provinces: a messy new border':'Joins their land, but the border is messy',v])}
   if(cut.length){const cap=G.cities[B.capital];const d=cap?cut.reduce((t,c)=>t+Math.hypot(wrapD(c.x-cap.x),c.y-cap.y)/S,0)/cut.length:99;
     // reachable by sea (a coast or an island) is an overseas territory; land shut in by other nations is an exclave
     // (on the same landmass as the buyer it is an exclave even if it has a coast)
@@ -53,16 +53,16 @@ function landEval(b,ids,s){const B=nat(b),Sn=nat(s),cs=ids.map(id=>G.cities[id])
     const coastal=cut.filter(c=>!same.has(c.prov)),inland=cut.filter(c=>same.has(c.prov));
     const all=n=>n===cs.length?'All of it is':`${n} cit${n>1?'ies are':'y is'}`;
     if(coastal.length){const f=d<6?-.2:d<15?-.4:d<35?-.6:-.8,v=vOf(coastal)*f;adj+=v;why.push([`${all(coastal.length)} overseas (~${Math.round(d)}° from their capital)`,v])}
-    if(inland.length){const v=vOf(inland)*-1.05;adj+=v;why.push([`${all(inland.length)} an exclave shut in by other nations`,v])}}
+    if(inland.length){const v=vOf(inland)*-1.05;adj+=v;why.push([`${all(inland.length)} a cut-off piece of land shut in by other nations`,v])}}
   // their own former land
   const former=cs.filter(c=>origOf(c)===b||c.core===b);if(former.length){const v=vOf(former)*.6;adj+=v;why.push([`Their own former land (${former.length} cit${former.length>1?'ies':'y'})`,v])}
   // character
   const agg=B.ai?.agg??.3;let worth=base+rv+adj;
-  const cm=clamp(.85+agg*.6,.85,1.35);if(Math.abs(cm-1)>.04){why.push([cm>1?'Expansionist: wants more land':'Cautious about new land',worth*(cm-1)]);worth*=cm}
-  if(o>25){const v=worth*Math.min(.2,o/400);why.push(['Good relations with us',v]);worth+=v}else if(o<-10){const v=worth*Math.max(-.3,o/150);why.push(['Distrusts us',v]);worth+=v}
+  const cm=clamp(.85+agg*.6,.85,1.35);if(Math.abs(cm-1)>.04){why.push([cm>1?'Land-hungry: wants more land':'Careful about new land',worth*(cm-1)]);worth*=cm}
+  if(o>25){const v=worth*Math.min(.2,o/400);why.push(['Good relations with us',v]);worth+=v}else if(o<-10){const v=worth*Math.max(-.3,o/150);why.push(['Does not trust us',v]);worth+=v}
   // burden: governing a foreign people
   const fpop=cs.filter(c=>origOf(c)!==b&&c.core!==b).reduce((t,c)=>t+c.upop,0);let cost=fpop*.0002*(B.stability<35?1.8:1)*(B.ideo==='dem'?1.2:1);
-  if(cost>0)why.push([`Governing ${fmt(fpop)} people who are not theirs${B.stability<35?' while unstable':''}`,-cost]);
+  if(cost>0)why.push([`Ruling ${fmt(fpop)} people who are not theirs${B.stability<35?' while unstable':''}`,-cost]);
   const net=worth-cost,max=Math.max(0,Math.floor(Math.min(net,B.money*.7)));
   return{worth,cost,net,max,no,why}}
 function saleAccepts(b,ids,s,price){const e=landEval(b,ids,s);if(e.no.length)return{ok:false,e,why:e.no[0]};
@@ -82,7 +82,7 @@ function applySale(s,b,ids,price){const Sn=nat(s),B=nat(b),touched=new Set();ids
 
 /* ---- player dialog ---- */
 function saleDialog(ids){const me=G.player;ids=saleIds(ids,me);
-  if(!ids.length)return feed('Nothing there can be sold: not the capital, nor occupied cities or cities under attack.','warn',null,3000);
+  if(!ids.length)return feed('Nothing there can be sold. You cannot sell the capital, occupied cities or cities under attack.','warn',null,3000);
   LS={ids,to:null,price:0,q:''};renderLS()}
 function lsCands(){const me=G.player;return G.nations.filter(n=>saleCanBuy(n.id,me)).map(n=>{const e=landEval(n.id,LS.ids,me);return{n,e}})
   .sort((a,b)=>{const k=x=>x.e.no.length?-2e12:x.e.net<=0?-1e12+x.e.net:x.e.max*1e3+x.e.net;return k(b)-k(a)})}

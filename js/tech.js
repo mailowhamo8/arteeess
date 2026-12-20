@@ -11,39 +11,39 @@ const TBR={eco:'Economy',ind:'Industry',mil:'Military',soc:'Society'};
 const TECH=[
  // Economy
  ['bank','eco',1,'Modern Banking',[],{inc:.04},'+4% income'],
- ['logis','eco',1,'Logistics Networks',[],{res:.08},'+8% resource output'],
+ ['logis','eco',1,'Supply Lines',[],{res:.08},'+8% resource output'],
  ['ftz','eco',2,'Free Trade Zones',['bank'],{inc:.05,stab:1},'+5% income, +1 stability'],
- ['mining','eco',2,'Automated Mining',['logis'],{res:.15},'+15% resource output'],
+ ['mining','eco',2,'Machine Mining',['logis'],{res:.15},'+15% resource output'],
  ['digital','eco',3,'Digital Economy',['ftz'],{inc:.08},'+8% income'],
- ['supply','eco',3,'Supply Chain Software',['ftz','mining'],{upk:.06,res:.05},'-6% army upkeep, +5% resources'],
- ['aiecon','eco',4,'Automated Economy',['digital','supply'],{inc:.1},'+10% income'],
+ ['supply','eco',3,'Supply Tracking Software',['ftz','mining'],{upk:.06,res:.05},'-6% army upkeep, +5% resources'],
+ ['aiecon','eco',4,'Robot Economy',['digital','supply'],{inc:.1},'+10% income'],
  // Industry
- ['prefab','ind',1,'Prefabrication',[],{bcost:.08},'-8% building cost'],
+ ['prefab','ind',1,'Ready-Made Parts',[],{bcost:.08},'-8% building cost'],
  ['assembly','ind',1,'Assembly Lines',[],{udays:.1},'-10% unit training time'],
- ['advcon','ind',2,'Advanced Construction',['prefab'],{bdays:.15,bcost:.05},'-15% build time, -5% building cost'],
- ['robot','ind',2,'Industrial Robotics',['assembly'],{ucost:.08,udays:.1},'-8% unit cost, -10% training time'],
- ['grid','ind',3,'Renewable Power Grid',['advcon'],{inc:.03,upk:.04},'+3% income, -4% army upkeep'],
- ['composite','ind',3,'Composite Materials',['advcon','robot'],{ucost:.07,def:.04},'-7% unit cost, +4% defence'],
- ['additive','ind',4,'Additive Manufacturing',['composite','robot'],{ucost:.1,bdays:.15},'-10% unit cost, -15% build time'],
+ ['advcon','ind',2,'Modern Building',['prefab'],{bdays:.15,bcost:.05},'-15% build time, -5% building cost'],
+ ['robot','ind',2,'Factory Robots',['assembly'],{ucost:.08,udays:.1},'-8% unit cost, -10% training time'],
+ ['grid','ind',3,'Green Power Grid',['advcon'],{inc:.03,upk:.04},'+3% income, -4% army upkeep'],
+ ['composite','ind',3,'Strong Light Materials',['advcon','robot'],{ucost:.07,def:.04},'-7% unit cost, +4% defence'],
+ ['additive','ind',4,'3D Printing',['composite','robot'],{ucost:.1,bdays:.15},'-10% unit cost, -15% build time'],
  // Military
- ['arms','mil',1,'Combined Arms Doctrine',[],{atk:.05},'+5% attack'],
- ['fort','mil',1,'Field Fortification',[],{def:.08},'+8% defence'],
- ['mech','mil',2,'Mechanized Warfare',['arms'],{spd:.1},'+10% land speed'],
- ['iad','mil',2,'Integrated Air Defence',['fort'],{aa:.4},'+40% anti-air and city flak'],
- ['airsup','mil',2,'Air Superiority Doctrine',['arms'],{air:.12},'+12% air attack'],
- ['navy','mil',2,'Blue-Water Navy',['arms'],{sea:.12},'+12% naval attack'],
- ['precise','mil',3,'Precision Munitions',['mech','airsup'],{atk:.08},'+8% attack'],
- ['urban','mil',3,'Urban Operations',['mech'],{cap:.3},'+30% occupation speed'],
- ['netwar','mil',4,'Network-Centric Warfare',['precise','iad'],{atk:.08,def:.08},'+8% attack and defence'],
- ['nukes','mil',4,'Nuclear Weapons Programme',['precise'],{},'Unlocks Missile Silos and nuclear missiles'],
+ ['arms','mil',1,'Combined Arms',[],{atk:.05},'+5% attack'],
+ ['fort','mil',1,'Field Forts',[],{def:.08},'+8% defence'],
+ ['mech','mil',2,'Motorized Army',['arms'],{spd:.1},'+10% land speed'],
+ ['iad','mil',2,'Linked Air Defence',['fort'],{aa:.4},'+40% anti-air for units and cities'],
+ ['airsup','mil',2,'Control of the Skies',['arms'],{air:.12},'+12% air attack'],
+ ['navy','mil',2,'Ocean Navy',['arms'],{sea:.12},'+12% naval attack'],
+ ['precise','mil',3,'Smart Bombs',['mech','airsup'],{atk:.08},'+8% attack'],
+ ['urban','mil',3,'City Fighting',['mech'],{cap:.3},'+30% occupation speed'],
+ ['netwar','mil',4,'Networked Warfare',['precise','iad'],{atk:.08,def:.08},'+8% attack and defence'],
+ ['nukes','mil',4,'Nuclear Weapons Program',['precise'],{},'Unlocks Missile Silos and nuclear missiles'],
  // Society
  ['health','soc',1,'Public Healthcare',[],{mp:.15,stab:2},'+15% manpower recovery, +2 stability'],
  ['media','soc',1,'Mass Media',[],{stab:3},'+3 stability'],
  ['edu','soc',2,'Universal Education',['health'],{rs:.15},'+15% research speed'],
- ['vets','soc',2,"Veterans' Programmes",['media'],{we:.15},'-15% war exhaustion'],
+ ['vets','soc',2,'Veteran Care',['media'],{we:.15},'-15% war exhaustion'],
  ['service','soc',3,'National Service',['vets'],{mp:.25},'+25% manpower recovery'],
  ['univ','soc',3,'Research Universities',['edu'],{rs:.2,inc:.02},'+20% research speed, +2% income'],
- ['cohesion','soc',4,'Social Cohesion',['service','media'],{stab:6,we:.15},'+6 stability, -15% war exhaustion'],
+ ['cohesion','soc',4,'National Unity',['service','media'],{stab:6,we:.15},'+6 stability, -15% war exhaustion'],
 ].map(([id,br,tier,n,req,fx,d])=>({id,br,tier,n,req,fx,d}));
 const TECHM=new Map(TECH.map(t=>[t.id,t]));
 const TIER_DAYS=[0,30,60,100,160],TIER_INC=[0,15,30,60,110];
@@ -85,7 +85,7 @@ function aiResearch(n){if(n.rsch||n.net<0)return;const W={eco:1.2,ind:1,mil:.6+(
 /* ---- player UI: the Research tab ---- */
 function techHTML(P){if(!P.tech)seedTech(P);P.rq=P.rq||[];const cur=P.rsch&&TECHM.get(P.rsch.id);
   const head=cur?`<div class="card" style="display:block"><b>Researching: ${esc(cur.n)}</b> <span class="mut">${cur.d}</span>${bar(P.rsch.d/P.rsch.need*100,'#5fb0ff')}<small class="mut">${P.rsch.need-P.rsch.d} days left${P.rq.length?` · queued: ${P.rq.map(i=>esc(TECHM.get(i).n)).join(', ')}`:''}</small>${btn('Cancel (no refund)','','techcancel',0)}</div>`
-    :`<div class="card" style="display:block"><b>No research running.</b> <small class="mut">Pick a technology below. Costs scale with our income; queued projects start (and are paid for) when the current one finishes.</small></div>`;
+    :`<div class="card" style="display:block"><b>No research running.</b> <small class="mut">Pick a technology below. Costs grow with our income. Queued projects start (and are paid for) when the current one ends.</small></div>`;
   const known=Object.keys(P.tech||{}).length;
   const cols=Object.entries(TBR).map(([br,bn])=>`<div><div class="sec">${bn}</div>${[1,2,3,4].map(tier=>TECH.filter(T=>T.br===br&&T.tier===tier).map(T=>{const st=techState(P,T),c=techCost(P,T),why=techCan(P,T);
       const col=st==='done'?'#5fdc7a':st==='active'?'#5fb0ff':st==='queued'?'#ffd84a':st==='open'?'#888':'#444';

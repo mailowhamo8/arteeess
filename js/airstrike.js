@@ -53,7 +53,7 @@ function strikeRetreat(n,u){if(u.rest&&G.day<u.rest){// resting: if the enemy co
     if(!u.path.length&&foeNear(n.id,u.x,u.y,3)){const h=safeBase(n,u);if(h)strikeFly(u,h.x,h.y)}return true}
   const calm=u.eng==null&&G.day-(u.flak??-99)>5;if(u.n0==null||calm&&!u.path.length)u.n0=u.n;if(u.n>=u.n0*.6)return false;
   const h=safeBase(n,u);u.n0=null;if(!h)return false;u.eng=null;strikeFly(u,h.x,h.y);u.rest=G.day+20;
-  if(isHuman(u.owner)&&G.day-(G.sRet??-9)>2){pushP(u.owner);try{G.sRet=G.day;feed(`Battered ${UNITS[u.t].n.toLowerCase()} are breaking off to rest at ${esc(h.name)}.`,'warn',null,3000)}finally{popP()}}return true}
+  if(isHuman(u.owner)&&G.day-(G.sRet??-9)>2){pushP(u.owner);try{G.sRet=G.day;feed(`Worn-out ${UNITS[u.t].n.toLowerCase()} are pulling back to rest at ${esc(h.name)}.`,'warn',null,3000)}finally{popP()}}return true}
 function airStrikeStep(){buildHash();const by=new Map();
   for(const u of G.units){if(u.dead||!u.strike||!UNITS[u.t].air)continue;if(!by.has(u.owner))by.set(u.owner,[]);by.get(u.owner).push(u)}
   for(const [o,list] of by){const n=nat(o);if(!n.atWar){for(const u of list)u.stk=null;continue}

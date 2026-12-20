@@ -14,7 +14,7 @@ function buildSave(){return{v:3,hum:[...G.hum],nc:G.cities.length,np:G.provs.len
   cities:G.cities.map(c=>[c.owner,c.core,c.b,c.queue,c.res,Math.round(c.pop),c.econ,c.occ,c.cp,Math.round(c.upop),c.dmg?Math.round(c.dmg):0,c.dmgT||0]),
   units:G.units.filter(u=>!u.dead).map(u=>Object.assign({},u,{eng:null})),wars:G.wars,factions:G.factions,deals:G.deals,reps:G.reps||[],msl:G.msl.filter(m=>m.st===0||m.st===1),fall:G.fall,ten:G.ten,disp:G.disp,
   op:Array.from(G.op,v=>Math.round(v)),ob:Array.from(G.ob,v=>Math.round(v))}}
-function applySave(s){if(!s||!s.nations)return feed('That is not a World Order save.','war');if(s.nc!==G.cities.length||s.np!==G.provs.length)return feed('Save is incompatible with the current map data.','war');
+function applySave(s){if(!s||!s.nations)return feed('That is not a World Order save.','war');if(s.nc!==G.cities.length||s.np!==G.provs.length)return feed('This save does not work with the current map data.','war');
   G.day=s.day;G.t=s.t??s.day;G.formed=s.formed||{};G.mkt=s.mkt;G.nextId=s.nextId;G.aggMul=s.aggMul;G.cap=s.cap;G.lastAsk={};G.pendingAsks=0;
   G.nations=s.nations.map(n=>Object.assign({lastWarEnd:-9999,puppetSince:0,cd:{},gifts:{},threat:-1,spent:0,spentLast:0,stabF:[]},n,{allies:new Set(n.allies),sanc:new Set(n.sanc),nbrs:new Set(),border:new Map(),cl:[]}));
   s.provs.forEach((a,i)=>{const p=G.provs[i];[p.owner,p.core,p.occ,p.integ]=a;p.pp=null;if(p.owner>=0&&p.owner===G.countries[p.country].nation)p.core=p.owner});
@@ -42,7 +42,7 @@ async function migrateOld(){if(migrated)return;migrated=true;let raw;try{raw=loc
     await sreq('readwrite',st=>st.put({name:'Old save',auto:false,data,meta:{nation:n?n.name:'?',pid:s.player,date:'day '+s.day,day:s.day,real:Date.now(),size:data.length}}));localStorage.removeItem(SKEY)}catch(e){}}
 
 /* ---- actions ---- */
-async function saveGame(name){if(!G.started)return;name=(name||'').trim()||`${nat(G.player).name} — ${dateStr()}`;
+async function saveGame(name){if(!G.started)return;name=(name||'').trim()||`${nat(G.player).name}, ${dateStr()}`;
   try{const r=await saveSlot(name);feed(`Game saved: <b>${esc(name)}</b> (${(r.size/1024).toFixed(0)} KB).`,'good',null,3000);if($('#svlist'))renderSaves()}catch(e){feed('Save failed: '+esc(e.message),'war')}}
 async function loadSlot(name){try{const s=await slotData(name);if(!s)return feed('Save not found.','warn');applySave(s)}catch(e){feed('Load failed: '+esc(e.message),'war')}}
 async function exportSlot(name){const b=await slotBytes(name);if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'application/octet-stream'}));
@@ -66,7 +66,7 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===
 const ago=t=>{const m=(Date.now()-t)/6e4;return m<1?'just now':m<60?Math.round(m)+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
 let delArm=null;
 function savesDialog(){delArm=null;modal(`<div class="ph"><div><h2>Saved games</h2><div class="sub">Kept in this browser · Ctrl+S quick saves · export to keep a copy on disk</div></div><button class="x" data-act="closemodal">X</button></div><div class="pb">
-  ${G.started?`<div class="sec">Save this game</div><div style="display:flex;gap:4px"><input id="svname" style="flex:1" placeholder="${esc(nat(G.player).name)} — ${dateStr()}"><button class="on" data-act="svsave">Save</button></div>`:''}
+  ${G.started?`<div class="sec">Save this game</div><div style="display:flex;gap:4px"><input id="svname" style="flex:1" placeholder="${esc(nat(G.player).name)}, ${dateStr()}"><button class="on" data-act="svsave">Save</button></div>`:''}
   <div class="sec">Autosave</div><div class="tseg">${Object.entries(AUTOS).map(([k,v])=>`<button class="${+k===autoEvery()?'on':''}" data-act="svauto" data-v="${k}">${v}</button>`).join('')}</div><div class="mut" style="font-size:11px">Keeps the last three autosaves.</div>
   <div class="sec">Saves <button style="float:right;padding:3px 8px" data-act="svimport">Import file…</button></div><div id="svlist" class="mut">Loading…</div></div>`);renderSaves()}
 async function renderSaves(){const el=$('#svlist');if(!el)return;let ls;try{ls=await listSlots()}catch(e){el.textContent='Could not open saved games: '+e.message;return}

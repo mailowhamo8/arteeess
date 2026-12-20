@@ -4,7 +4,7 @@
 function justNeed(a,b,type){const A=nat(a),B=nat(b),cc=G.cities.filter(c=>c.owner===b).length;let d=cc<=1?20:cc<=3?45:75;d*=IDEO[A.ideo].just;if(type==='subjugation')d*=1.2;if(type==='partition')d*=1.15;if(type==='regime')d*=.7;if(A.ideo==='dem'&&B.ideo==='dem')d*=1.5;if(op(a,b)<-50)d*=.8;return Math.round(d)}
 function startJustify(a,b,type){const A=nat(a);if(friendly(a,b)||atWar(a,b)||A.just[b]||A.overlord>=0)return false;A.just[b]={type,p:0,need:justNeed(a,b,type),ready:false,done:0};notifyJust(A,nat(b),type);return true}
 function notifyJust(A,B,type){const rg=type==='regime';addOp(B.id,A.id,-30,-8);for(const m of G.nations)if(m.alive&&m.id!==A.id&&m.id!==B.id&&op(m.id,B.id)>30&&!(rg&&m.ideo===A.ideo))addOp(m.id,A.id,rg?-3:-6);
-  const txt=`${flag(A,'sm')} <b>${esc(A.name)}</b> is justifying a war of <b>${goalName(type)}</b> against ${flag(B,'sm')} <b>${esc(B.name)}</b>.`;
+  const txt=`${flag(A,'sm')} <b>${esc(A.name)}</b> is justifying a war against ${flag(B,'sm')} <b>${esc(B.name)}</b> (goal: <b>${goalName(type)}</b>).`;
   if(isHuman(B.id)){pushP(B.id);try{feed(txt,'war')}finally{popP()}}else news(txt,[A.id,B.id],'warn',6000)}
 function declareWar(a,b,goal){
   if(atWar(a,b)||!nat(a).alive||!nat(b).alive)return null;const A=nat(a),B=nat(b);
@@ -14,11 +14,11 @@ function declareWar(a,b,goal){
   for(const n of G.nations){if(!n.alive||inW(n.id))continue;const i=n.id;if(friendly(i,a)&&friendly(i,b))continue;
     const strongD=n.overlord===b||B.overlord===i||(B.faction>=0&&n.faction===B.faction)||(B.overlord>=0&&n.overlord===B.overlord);
     if(strongD){if(isHuman(i)&&!(B.overlord===i||n.overlord===b))askPlayer.push([i,'def',`${esc(A.name)} attacked your faction member ${esc(B.name)}. Join the war?`]);else w.def.push(i);continue}
-    if(B.allies.has(i)){if(isHuman(i))askPlayer.push([i,'def',`${esc(A.name)} declared war on your ally ${esc(B.name)}. Honor the alliance?`]);else if(op(i,b)>30&&rnd()<.75)w.def.push(i);continue}
+    if(B.allies.has(i)){if(isHuman(i))askPlayer.push([i,'def',`${esc(A.name)} declared war on your ally ${esc(B.name)}. Help your ally?`]);else if(op(i,b)>30&&rnd()<.75)w.def.push(i);continue}
     // the player's puppets are not dragged into the player's own offensives: the player calls them in (they always accept)
     if(n.overlord===a){if(!isHuman(a))w.att.push(i)}
-    else if(isHuman(i)&&A.allies.has(i)&&op(a,i)>0)askPlayer.push([i,'att',`Your ally ${esc(A.name)} declared war on ${esc(B.name)} and asks us to join the offensive.`]);
-    else if(A.faction>=0&&n.faction===A.faction&&op(i,b)<-10){if(isHuman(i))askPlayer.push([i,'att',`Your faction member ${esc(A.name)} attacked ${esc(B.name)}. Join the offensive?`]);else if(rnd()<.5)w.att.push(i)}}
+    else if(isHuman(i)&&A.allies.has(i)&&op(a,i)>0)askPlayer.push([i,'att',`Your ally ${esc(A.name)} declared war on ${esc(B.name)} and asks us to join the attack.`]);
+    else if(A.faction>=0&&n.faction===A.faction&&op(i,b)<-10){if(isHuman(i))askPlayer.push([i,'att',`Your faction member ${esc(A.name)} attacked ${esc(B.name)}. Join the attack?`]);else if(rnd()<.5)w.att.push(i)}}
   // regime change costs less at home and abroad (nothing is annexed); nations sharing our ideology do not mind it
   const rg=goal==='regime';A.stability-=(A.ideo==='dem'?8:3)*(rg?.5:1);B.stability+=4;addOp(b,a,-50,-15);
   for(const m of G.nations)if(m.alive&&m.id!==a&&m.id!==b&&!(rg&&m.ideo===A.ideo))addOp(m.id,a,(B.ideo==='dem'&&m.ideo==='dem'?-15:-5)*(rg?.5:1));
@@ -40,8 +40,8 @@ function aiAcceptPeace(L,w,t){const n=nat(L),side=sideOf(w,L),s=warScore(w,side)
   need=t.type==='annex'?-.18:t.type==='liberate'?-.25:-.42;if(t.treasury)need-=.06;if(capLost)need+=.15;if(n.warEx>40)need+=.12;return s<=need}
 function proposePeace(from,w,t,side){
   const other=side==='att'?w.ld:w.la,F=nat(from),win=side;
-  const txt=t.type==='white'?'white peace':t.type==='annex'?'annexation of occupied cities':t.type==='puppet'?'becoming their puppet':'liberation terms';
-  if(isHuman(other)){pushP(other);try{if(!canAskPlayer(from,'peace'))return;ask(`${flag(F,'sm')} <b>${esc(F.name)}</b> offers peace: <b>${txt}</b>${t.treasury?' + seizing half your treasury':''}.`,()=>endWar(w,win,t.type,t.treasury),null,'warn');return}finally{popP()}}
+  const txt=t.type==='white'?'white peace':t.type==='annex'?'annexing the occupied cities':t.type==='puppet'?'becoming their puppet':'freeing the lands they hold';
+  if(isHuman(other)){pushP(other);try{if(!canAskPlayer(from,'peace'))return;ask(`${flag(F,'sm')} <b>${esc(F.name)}</b> offers peace: <b>${txt}</b>${t.treasury?' + taking half your treasury':''}.`,()=>endWar(w,win,t.type,t.treasury),null,'warn');return}finally{popP()}}
   if(aiAcceptPeace(other,w,t))endWar(w,win,t.type,t.treasury);
 }
 /* Anti border-gore: from the provinces a winner could annex, keep only land that connects to the winner's
@@ -83,7 +83,7 @@ function endWar(w,win,type,treasury,tidy){
   if(treasury){const l=nat(losL),t=Math.max(0,l.money*.5);l.money-=t;nat(winL).money+=t}
   for(const i of [...w.att,...w.def])if(nat(i))nat(i).lastWarEnd=G.day;
   G.wars.splice(G.wars.indexOf(w),1);rebuildWarSet();expelUnits();G.bordersDirty=true;
-  const txt=`Peace: <b>${esc(w.name)}</b> ended — ${type==='white'?'white peace':`${esc(nat(winL).name)} won (${type})`}.`;
+  const txt=`Peace: <b>${esc(w.name)}</b> ended. ${type==='white'?'White peace':`${esc(nat(winL).name)} won (${type})`}.`;
   for(const h of humans())inCtx(h,()=>{if(w.att.includes(h)||w.def.includes(h)){feed(txt,'good',null,10000);sfx('peace')}else news1(txt,[winL,losL],'good',5000)});
   for(const n of G.nations)if(n.alive&&!G.cities.some(c=>c.owner===n.id))eliminate(n.id,winL);
 }
@@ -97,7 +97,7 @@ function leaveWar(w,i,keepTaken){const s=sideOf(w,i);if(!s)return;const os=w[s==
   rebuildWarSet();expelUnits();G.bordersDirty=true;G.mapDirty=true}
 function checkCapitulation(i){const n=nat(i);if(!n.alive||!n.atWar)return;let tot=0,own=0;for(const c of G.cities)if(c.core===i){tot+=c.econ;if(c.owner===i)own+=c.econ}
   const capLost=G.cities[n.origCap]&&G.cities[n.origCap].owner!==i;if(tot&&own/tot<.3&&capLost)capitulate(i)}
-function capitulate(i){const n=nat(i);const txt=`${flag(n,'sm')} <b>${esc(n.name)}</b> has capitulated.`;if(isHuman(i)){pushP(i);try{feed(txt,'war');}finally{popP()}}else news(txt,[i],'war');
+function capitulate(i){const n=nat(i);const txt=`${flag(n,'sm')} <b>${esc(n.name)}</b> has surrendered.`;if(isHuman(i)){pushP(i);try{feed(txt,'war');}finally{popP()}}else news(txt,[i],'war');
   for(const w of [...G.wars]){const s=sideOf(w,i);if(!s)continue;const other=s==='att'?'def':'att';
     if(w.la===i||w.ld===i){const g=other==='att'?(w.goal==='subjugation'?'puppet':w.goal==='liberation'?'liberate':w.goal==='regime'?'regime':'annex'):(w.goal==='independence'?'puppet':'annex');endWar(w,other,g,true)}
     else leaveWar(w,i,true)}
@@ -125,7 +125,7 @@ function deadLand(){let ch=false;
   for(const n of G.nations){if(n.alive||!G.cities.some(c=>c.owner===n.id))continue;
     n.alive=true;n.atWar=false;n.overlord=-1;n.faction=-1;n.warEx=0;n.stability=Math.max(n.stability||0,35);relocateCapital(n);ch=true;
     if(n.origCap==null||G.cities[n.origCap]?.owner!==n.id)n.origCap=n.capital;
-    news(`${flag(n,'sm')} <b>${esc(n.name)}</b> has re-established itself in the territory it still holds.`,[n.id],'warn')}
+    news(`${flag(n,'sm')} <b>${esc(n.name)}</b> is back as a country in the land it still holds.`,[n.id],'warn')}
   for(const p of G.provs){if(!p.cities.length||(nat(p.owner)?.alive&&p.cities.some(id=>G.cities[id].owner===p.owner||G.cities[id].occ)))continue;const m=new Map();for(const id of p.cities){const o=G.cities[id].owner;if(nat(o)?.alive)m.set(o,(m.get(o)||0)+Math.sqrt(G.cities[id].upop)+1)}
     let best=-1,bv=-1;for(const [k,v] of m)if(v>bv){bv=v;best=k}if(best>=0){p.owner=best;p.occ=null;ch=true}}
   if(ch){rebuildWarSet();G.bordersDirty=true;G.mapDirty=true}}
@@ -134,14 +134,14 @@ function eliminate(i,by){const n=nat(i);if(!n.alive)return;
   n.alive=false;leaveFaction(i,true);for(const u of G.units)if(u.owner===i)killUnit(u);pruneUnits();
   for(const m of G.nations){m.allies.delete(i);m.sanc.delete(i);delete m.just[i];if(m.overlord===i)m.overlord=-1}
   leaveFaction(i);n.overlord=-1;wipeFormer(i);rebuildWarSet();G.bordersDirty=true;
-  if(by!=null&&nat(by))news(`${flag(n,'sm')} <b>${esc(n.name)}</b> has ceased to exist (${esc(nat(by).name)}).`,[i,by],'war');
+  if(by!=null&&nat(by))news(`${flag(n,'sm')} <b>${esc(n.name)}</b> no longer exists (${esc(nat(by).name)}).`,[i,by],'war');
   if(isHuman(i)){pushP(i);try{gameOver();}finally{popP()}}
 }
 
 /* ---- Regime change ----
    A war goal that takes no land: the winner installs a government of its own ideology and the loser becomes
    its ally. The new government is only as stable as its support at home, so it can fall again later. */
-const GOALN={conquest:'conquest',subjugation:'subjugation',liberation:'liberation',partition:'occupation & partition',regime:'regime change',independence:'independence'};
+const GOALN={conquest:'conquest',subjugation:'take control',liberation:'liberation',partition:'occupy & divide',regime:'regime change',independence:'independence'};
 const goalName=g=>GOALN[g]||g;
 function regimeChange(l,by){const L=nat(l),B=nat(by);if(!L?.alive||!B?.alive||L.rebel)return;const old=L.ideo;
   if(L.overlord>=0&&L.overlord!==by)L.overlord=-1;leaveFaction(l);
@@ -149,5 +149,5 @@ function regimeChange(l,by){const L=nat(l),B=nat(by);if(!L?.alive||!B?.alive||L.
   L.stability=Math.min(L.stability,45);L.allies.add(by);B.allies.add(l);
   const k1=l*G.cap+by,k2=by*G.cap+l;G.op[k1]=Math.max(G.op[k1],55);G.ob[k1]=Math.max(G.ob[k1],45);G.op[k2]=Math.max(G.op[k2],50);G.ob[k2]=Math.max(G.ob[k2],40);
   L.regimeBy=by;L.regimeDay=G.day;
-  const txt=`${flag(L,'sm')} <b>${esc(L.name)}</b> has a new ${IDEO[L.ideo].n.toLowerCase()} government installed by ${flag(B,'sm')} <b>${esc(B.name)}</b> and is now its ally.`;
+  const txt=`${flag(L,'sm')} <b>${esc(L.name)}</b> has a new ${IDEO[L.ideo].n.toLowerCase()} government put in power by ${flag(B,'sm')} <b>${esc(B.name)}</b> and is now its ally.`;
   if((isHuman(by)||isHuman(l)))forP([by,l],()=>{feed(txt,'good',null,8000)});else news(txt,[l,by],'warn',6000)}

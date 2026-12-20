@@ -87,7 +87,7 @@ function aiBorderFix(n){if(n.atWar||rnd()>.3||G.day-(n.bfT??-999)<60)return;
       for(let m=Math.min(good.length,3);m>0&&!deal;m--){const d=bfBalance({ps:good.slice(0,m)},n.id,t);if(both(d))deal=d}}
     if(!deal)continue;n.bfT=G.day;
     if(isHuman(t)){pushP(t);try{if(!canAskPlayer(n.id,'border'))return;
-      ask(`${flag(n,'sm')} <b>${esc(n.name)}</b> proposes a <b>border fix</b>:<br>${bfListHTML(deal,G.player)}`,()=>{T.bfT=G.day;applyBorderFix(n.id,t,deal)},()=>addOp(n.id,t,-3),'warn');return}finally{popP()}}
+      ask(`${flag(n,'sm')} <b>${esc(n.name)}</b> offers a <b>border fix</b>:<br>${bfListHTML(deal,G.player)}`,()=>{T.bfT=G.day;applyBorderFix(n.id,t,deal)},()=>addOp(n.id,t,-3),'warn');return}finally{popP()}}
     if(bfAccepts(t,deal,n.id)){T.bfT=G.day;applyBorderFix(n.id,t,deal)}return}}
 
 /* ---- player dialog ---- */
@@ -96,19 +96,19 @@ function bfListHTML(deal,me){const give=deal.ps.filter(x=>x.from===me),take=deal
   const li=x=>`${esc(x.name)} <span class="mut">(${x.ids.length} cit${x.ids.length>1?'ies':'y'}, ~$${fmt(x.val)}${x.core?' · core':''})</span>`;
   return`${take.length?`<div><b class="g">We receive:</b> ${take.map(li).join(', ')}</div>`:''}${give.length?`<div><b class="r">We hand over:</b> ${give.map(li).join(', ')}</div>`:''}${deal.pay>0?`<div>${deal.payer===me?'<b class="r">We pay':'<b class="g">They pay'} $${fmt(deal.pay)}</b></div>`:''}`}
 function borderFixDialog(id){const o=nat(id);if(atWar(G.player,id))return feed('Not while we are at war with them.','warn');
-  const ps=bfParcels(G.player,id);if(!ps.length)return feed(`Our border with ${esc(o.name)} has nothing to fix: no exclaves or stranded cities on either side.`,'warn');
+  const ps=bfParcels(G.player,id);if(!ps.length)return feed(`Our border with ${esc(o.name)} has nothing to fix: no cut-off pieces of land or stuck cities on either side.`,'warn');
   BF={id,ps,on:new Set(ps.map((_,i)=>i)),pay:null};
-  modal(`<div class="ph">${flag(o,'big')}<div><h2>Border Fix with ${esc(o.name)}</h2><div class="sub">Swap exclaves and stranded cities so each side's land is whole · relations ${Math.round(op(id,G.player))}</div></div><button class="x" data-act="closemodal">X</button></div><div class="pb" id="bfbody"></div>`);renderBF()}
+  modal(`<div class="ph">${flag(o,'big')}<div><h2>Border Fix with ${esc(o.name)}</h2><div class="sub">Swap cut-off pieces of land and stuck cities so each side's land is in one piece · relations ${Math.round(op(id,G.player))}</div></div><button class="x" data-act="closemodal">X</button></div><div class="pb" id="bfbody"></div>`);renderBF()}
 function bfDeal(){const ps=BF.ps.filter((_,i)=>BF.on.has(i));const d=bfBalance({ps},G.player,BF.id);if(BF.pay!=null){d.pay=BF.pay.v;d.payer=BF.pay.p}return d}
 function renderBF(){if(!BF||!$('#bfbody'))return;const o=nat(BF.id),me=G.player,d=bfDeal(),ok=d.ps.length&&bfAccepts(BF.id,d,me),canPay=d.payer!==me||nat(me).money>=d.pay;
   const row=(x,i)=>`<label class="arow"><input type="checkbox" data-act="bft" data-v="${i}" ${BF.on.has(i)?'checked':''}> ${esc(x.name)} <span class="mut">${x.ids.length} cit${x.ids.length>1?'ies':'y'} · ~$${fmt(x.val)}${x.core?' · <span class="y">core</span>':''}</span></label>`;
   const give=BF.ps.map((x,i)=>[x,i]).filter(([x])=>x.from===me),take=BF.ps.map((x,i)=>[x,i]).filter(([x])=>x.to===me);
   $('#bfbody').innerHTML=`<div class="sec">We receive</div>${take.length?take.map(([x,i])=>row(x,i)).join(''):'<div class="mut">Nothing of theirs is on our side.</div>'}
    <div class="sec">We hand over</div>${give.length?give.map(([x,i])=>row(x,i)).join(''):'<div class="mut">Nothing of ours is on their side.</div>'}
-   <div class="sec">Payment</div><div>${d.pay>0?`${d.payer===me?'<b class="r">We pay':'<b class="g">They pay'} $${fmt(d.pay)}</b>`:'No payment'} <span class="mut">(balanced on the land's value)</span></div>
+   <div class="sec">Payment</div><div>${d.pay>0?`${d.payer===me?'<b class="r">We pay':'<b class="g">They pay'} $${fmt(d.pay)}</b>`:'No payment'} <span class="mut">(based on the land's value)</span></div>
    <div class="btns" style="margin-top:6px"><button data-act="bfpay" data-v="-1">−25%</button><button data-act="bfpay" data-v="1">+25%</button><button data-act="bfpay" data-v="0">Fair</button></div>
-   <div style="margin-top:8px">${!d.ps.length?'<span class="mut">Select something to swap.</span>':!canPay?'<span class="r">We cannot afford this payment.</span>':ok?`<span class="g">${esc(o.name)} is likely to accept.</span>`:`<span class="r">${esc(o.name)} would refuse${op(BF.id,me)<-45?' (relations too poor)':''}.</span>`}</div>
-   <div class="btns" style="margin-top:8px"><button class="on" data-act="bfgo" ${d.ps.length&&canPay?'':'disabled'}>Propose agreement</button></div>`}
+   <div style="margin-top:8px">${!d.ps.length?'<span class="mut">Select something to swap.</span>':!canPay?'<span class="r">We cannot afford this payment.</span>':ok?`<span class="g">${esc(o.name)} is likely to accept.</span>`:`<span class="r">${esc(o.name)} would refuse${op(BF.id,me)<-45?' (relations too bad)':''}.</span>`}</div>
+   <div class="btns" style="margin-top:8px"><button class="on" data-act="bfgo" ${d.ps.length&&canPay?'':'disabled'}>Offer agreement</button></div>`}
 function bfAct(a,d){if(!BF)return;
   if(a==='bft'){const i=+d.v;BF.on.has(i)?BF.on.delete(i):BF.on.add(i);BF.pay=null}
   else if(a==='bfpay'){const f=bfBalance({ps:BF.ps.filter((_,i)=>BF.on.has(i))},G.player,BF.id);const cur=BF.pay||{v:f.pay,p:f.payer};
@@ -172,7 +172,7 @@ function releaseTick(n){if(n.atWar||n.rebel||n.overlord>=0||rnd()>.2||G.day-(n.r
     // (only from whole provinces of 3+ cities: never a state made of scattered single cities)
     const whole=ids.length>=3&&ids.every(id=>G.provs[G.cities[id].prov].cities.every(j=>G.cities[j].owner===n.id));
     if(T.alive&&far&&whole&&op(n.id,t)<-30&&!atWar(n.id,t)&&rnd()<(.12+(unstable?.15:0))){n.relT=G.day;const ind=rnd()<.5,r=makePuppetState(ids,n.id,t,ind,aiReleaseIdeo(n,nat(t).ideo,!ind));
-      news(`${ico('flag')} ${flag(n,'sm')} <b>${esc(n.name)}</b> set up its distant holdings as ${flag(r,'sm')} <b>${esc(r.name)}</b>${r.overlord===n.id?' (a puppet state)':''}.`,[n.id,r.id,t],'warn',5000);return}
+      news(`${ico('flag')} ${flag(n,'sm')} <b>${esc(n.name)}</b> set up its faraway lands as ${flag(r,'sm')} <b>${esc(r.name)}</b>${r.overlord===n.id?' (a puppet state)':''}.`,[n.id,r.id,t],'warn',5000);return}
     if(rnd()<want*.5){n.relT=G.day;
       if(T.alive&&isHuman(t)){pushP(t);try{if(!canAskPlayer(n.id,'release'))return;ask(`${flag(n,'sm')} <b>${esc(n.name)}</b> offers to return <b>${ids.length}</b> of our original cit${ids.length>1?'ies':'y'} it holds.`,()=>releaseNation(n.id,t,false),()=>addOp(n.id,t,-5),'good');return}finally{popP()}}
       const pup=!T.alive&&(attached?!idealist||rnd()<.4:!dem&&n.str>3*Math.max(1,ids.length*2000)&&rnd()<.5);
@@ -182,7 +182,7 @@ function releaseTick(n){if(n.atWar||n.rebel||n.overlord>=0||rnd()>.2||G.day-(n.r
 function aiReleaseIdeo(n,old,puppet){if(puppet||!old)return n.ideo;const push={dem:.55,com:.7,the:.6,aut:.4,mon:.3}[n.ideo]??.4;return rnd()<push?n.ideo:old}
 
 /* ---- player UI ---- */
-// RL: the release being set up in the dialog — t: original nation (-1: a brand-new nation), ids: cities, puppet, ideo
+// RL: the release being set up in the dialog. t: original nation (-1: a brand-new nation), ids: cities, puppet, ideo
 let RL=null;
 function releaseDialog(t,ids){const me=G.player;ids=ids.filter(id=>{const c=G.cities[id];return c.owner===me&&!c.occ&&!c.cp&&(t<0||origOf(c)===t)});
   if(t<0)ids=ids.filter(id=>id!==nat(me).capital);if(!ids.length)return feed('Nothing there can be released.','warn',null,2500);

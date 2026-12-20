@@ -104,11 +104,11 @@ function orderBoard(list,s){let k=0;for(const u of list){if(UNITS[u.t].naval||UN
 function beachNear(s,tx,ty,r=7){const w=NAV.w,c0=GX(s.x),r0=GY(s.y);let best=null,bd=1e18;
   for(let dr=-r;dr<=r;dr++)for(let dc=-r;dc<=r;dc++){const c=c0+dc,q=r0+dr;if(c<0||q<0||c>=w||q>=NAV.h)continue;const v=NAV.p[q*w+c];if(v<0||!passO(s.owner,G.provs[v].owner))continue;
     const x=CX(c),y=CY(q),d=(dc*dc+dr*dr)*40+(tx!=null?((x-tx)**2+(y-ty)**2)/(S*S):0);if(d<bd){bd=d;best=[x,y]}}return best}
-function unloadShip(s,tx,ty){if(!s.cargo||!s.cargo.length)return 0;const b=beachNear(s,tx,ty);if(!b){if(isHuman(s.owner)){pushP(s.owner);try{feed('No beach within reach to land on — sail closer to the coast.','warn',null,3000);}finally{popP()}}return 0}
+function unloadShip(s,tx,ty){if(!s.cargo||!s.cargo.length)return 0;const b=beachNear(s,tx,ty);if(!b){if(isHuman(s.owner)){pushP(s.owner);try{feed('No beach close enough to land on. Sail closer to the coast.','warn',null,3000);}finally{popP()}}return 0}
   let k=0;for(const c of s.cargo){Object.assign(c,{x:b[0]+rr(-.15,.15)*S,y:b[1]+rr(-.15,.15)*S,sea:false,landT:G.t+1,path:[],dead:false});G.units.push(c);G.umap.set(c.id,c);k++;
     if(tx!=null&&cellAt(tx,ty)>=0)c.pend=[tx,ty];if(!isHuman(s.owner))c.auto=true}
   const hostile=(()=>{const v=cellAt(b[0],b[1]);return v>=0&&atWar(s.owner,G.provs[v].owner)})();
-  if(isHuman(s.owner)){pushP(s.owner);try{feed(hostile?'Our troops are storming the beach!':'Troops disembarked.',hostile?'war':'good',null,3000);}finally{popP()}}
+  if(isHuman(s.owner)){pushP(s.owner);try{feed(hostile?'Our troops are storming the beach!':'Troops landed.',hostile?'war':'good',null,3000);}finally{popP()}}
   s.cargo=[];s.land=null;return k}
 // Ships that reached their landing point unload; landed troops start walking after a day on the beach
 function unloadStep(){for(const s of G.units){if(s.dead||!s.land||s.path.length)continue;unloadShip(s,s.land[0],s.land[1]);s.land=null}
@@ -198,7 +198,7 @@ function capture(c,by){dropMissilesAt(c);
   if(!c.occ)c.occ={w:w?w.id:-1,from:prev};else if(c.occ.from===nw||c.core===nw)c.occ=null;
   c.owner=nw;c.cp=null;c.queue=[];G.capSet.delete(c);G.mapDirty=true;
   const Pn=nat(prev);
-  if(Pn.capital===c.id){relocateCapital(Pn);Pn.stability-=12;toP(prev,()=>feed(`Our capital ${esc(c.name)} has fallen. The government relocated.`,'war'))}
+  if(Pn.capital===c.id){relocateCapital(Pn);Pn.stability-=12;toP(prev,()=>feed(`Our capital ${esc(c.name)} has fallen. The government moved.`,'war'))}
   toP(nw,()=>{sfx('capture');if(Pn.capital===c.id||c.upop>1e6)feed(`We captured ${esc(c.name)}.`,'good',null,4000)});
   if(c.upop>3e5)toP(prev,()=>feed(`${esc(c.name)} was captured by ${esc(nat(nw).name)}.`,'war',null,5000));
   updateProv(G.provs[c.prov],w);
@@ -255,4 +255,4 @@ function expelUnits(){for(const u of G.units){if(u.dead||UNITS[u.t].air)continue
 // or back to one of their nation's ports; with neither nearby they are scrapped
 function strandedShips(){for(const u of G.units){if(u.dead||!UNITS[u.t].naval)continue;const i=GY(u.y)*NAV.w+GX(u.x);if(NAV.big[i])continue;
   let sp=seaPointNear(u.x,u.y,16);if(!sp){const c=G.cities.find(c=>c.owner===u.owner&&c.coast&&c.b.port);if(c)sp=seaPointNear(c.x,c.y,4)}
-  if(sp){u.x=sp[0];u.y=sp[1];u.path=[];u.eng=null}else{if(isHuman(u.owner)){pushP(u.owner);try{feed(`Our ${UNITS[u.t].n.toLowerCase()} stranded inland were scrapped.`,'war',null,3000);}finally{popP()}}killUnit(u)}}pruneUnits()}
+  if(sp){u.x=sp[0];u.y=sp[1];u.path=[];u.eng=null}else{if(isHuman(u.owner)){pushP(u.owner);try{feed(`Our ${UNITS[u.t].n.toLowerCase()} stuck inland were broken up.`,'war',null,3000);}finally{popP()}}killUnit(u)}}pruneUnits()}

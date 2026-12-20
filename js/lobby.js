@@ -11,12 +11,12 @@
 const LB={mode:null,name:'',err:'',busy:false,offer:'',answer:'',status:'',info:null,room:'',max:8,inv:null};
 const PRIVACY=`<div class="mut" style="font-size:11px;margin:6px 0 10px;border-left:3px solid #ffd84a;padding-left:8px">Playing online shares your IP address with the other players.
   <details style="margin-top:4px"><summary style="cursor:pointer;color:var(--txt)">Privacy details</summary><div style="margin-top:4px">
-  Multiplayer connects the players' browsers directly (peer-to-peer WebRTC), so each player's browser learns the others' public IP addresses; that is how the game data travels without a server.
-  To set up a connection, the room code sends the connection details (which include those addresses) through free public message relays (EMQX, HiveMQ and Eclipse Mosquitto), encrypted with a key made from the room code, so the relays only see scrambled data plus the fact that your browser connected to them.
+  Multiplayer links the players' browsers directly (peer-to-peer WebRTC), so each player's browser learns the others' public IP addresses. That is how the game data travels without a server.
+  To set up a connection, the room code sends the connection details (which include those addresses) through free public message relays (EMQX, HiveMQ and Eclipse Mosquitto). They are locked with a key made from the room code, so the relays only see scrambled data and the fact that your browser connected to them.
   A public Google STUN server tells your browser its own public address. Like any website, those services can see the IP address that connects to them.
-  The game has no accounts and no server of its own, and stores nothing about you beyond the saves in your own browser. Only share a room code with people you are happy to connect to.</div></details></div>`;
+  The game has no accounts and no server of its own, and keeps nothing about you except the saves in your own browser. Only share a room code with people you are happy to connect to.</div></details></div>`;
 const codeBox=(id,val,ro,ph)=>`<textarea id="${id}" ${ro?'readonly':''} placeholder="${ph||''}" spellcheck="false" style="width:100%;height:58px;font:11px monospace;background:#1a1a1a;color:var(--txt);border:0;padding:6px;resize:vertical" ${ro?'onclick="this.select()"':''}>${esc(val||'')}</textarea>`;
-const copied=()=>feed('Copied — paste it to your friends on Discord.','good',null,2000);
+const copied=()=>feed('Copied. Paste it to your friends on Discord.','good',null,2000);
 function copyStr(v){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(copied,()=>{})}
 function copyText(id){const el=document.getElementById(id);if(!el)return;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(el.value).then(copied,()=>{el.select();document.execCommand('copy');copied()});else{el.select();document.execCommand('copy');copied()}}
 const maxPlayers=()=>Math.max(2,G.nations.filter(n=>n.alive&&!n.rebel).length);
@@ -63,9 +63,9 @@ function mpRefresh(){if(LB.mode==='host')renderLobby();if(PK.open)renderPicker()
 function hostLobby(){if(!LB.mode){LB.mode='host';LB.err='';if(!G.started)MP.role='host';else mpBecomeHost()}renderLobby();roomHostOpen()}
 function renderLobby(){if(LB.mode==='host')return renderHostLobby();if(LB.mode==='guest')return renderGuestLobby()}
 function roomBox(){const live=RM.room?RM.room.live:0;return`<div style="background:#1a1a1a;padding:10px;margin-bottom:10px"><div style="display:flex;gap:10px;align-items:center"><span>Room code</span><b id="mproomcode" style="font:22px monospace;letter-spacing:3px;color:#ffd84a">${esc(RM.code||'…')}</b>${btn('Copy','','mpcopyroom',0)}</div>
-  <div class="mut" style="font-size:11px;margin-top:4px">Friends click <b>Join multiplayer</b> and type this code${G.started?' (they can join at any time)':''}. ${!RM.room?'Opening…':live?`Room open (${live} of ${BROKERS.length} relays reachable).`:'Reaching the relays… if this stays, use an invite code below.'}</div></div>`}
+  <div class="mut" style="font-size:11px;margin-top:4px">Friends click <b>Join multiplayer</b> and type this code${G.started?' (they can join at any time)':''}. ${!RM.room?'Opening…':live?`Room open (${live} of ${BROKERS.length} relays reachable).`:'Reaching the relays… If this does not change, use an invite code below.'}</div></div>`}
 function renderHostLobby(){const st=G.started,inv=LB.inv;
-  const rows=[`<div class="card"><div class="t"><b>${esc(LB.name||'You')}</b><small>host${st&&G.player>=0?' — '+esc(nat(G.player).name):''}</small></div></div>`,
+  const rows=[`<div class="card"><div class="t"><b>${esc(LB.name||'You')}</b><small>host${st&&G.player>=0?': '+esc(nat(G.player).name):''}</small></div></div>`,
     ...[...MP.pl.values()].map(p=>`<div class="card"><div class="t"><b>${esc(p.name)}</b><small>${p.nation>=0?esc(nat(p.nation).name):p.res>=0?'picked '+esc(nat(p.res).name):MP.begun?'choosing a nation':'connected'}</small></div>${btn(st?'Kick':'Remove','','mpkick',p.pid)}${p.uid?btn('Ban','','mpban',p.pid,'data-tip="Remove them and refuse them if they try to rejoin this game"'):''}</div>`),
     ...[...RM.wait].map(([gid,w])=>`<div class="card"><div class="t"><b>${esc(w.name)}</b><small class="y">wants to join</small></div>${btn('Let in','primary','mpok',0,`data-g="${gid}"`)}${btn('Decline','','mpno',0,`data-g="${gid}"`)}</div>`),
     ...[...(RM.gs||new Map()).values()].map(e=>`<div class="card"><div class="t"><b>${esc(e.name||'Player')}</b><small class="mut">connecting…</small></div></div>`)].join('');
@@ -181,5 +181,5 @@ function lobbyAct(a,d){const i=+d.id;
 function mpSettingsHTML(){const sw=`<button data-act="mpswitch" data-tip="Leave your nation to the AI and lead another one">Switch nation…</button>`;
   const who=[...G.hum].filter(i=>nat(i)).map(i=>`<div class="card">${flag(nat(i),'sm')}<div class="t"><b>${esc(MP.names.get(i)||(i===G.player?LB.name||'You':'Player'))}</b><small>${esc(nat(i).name)}${i===G.player?' · you':''}</small></div></div>`).join('');
   if(MP.role==='guest')return`<div class="sec">Players</div>${who}<div class="btns">${sw}</div>`;
-  if(MP.role==='host')return`<div class="sec">Multiplayer</div><div class="mut" style="font-size:11px">Room code <b style="font:15px monospace;letter-spacing:2px;color:#ffd84a">${esc(RM.code)}</b> — friends can join at any time.</div>${who}<div class="btns">${btn('Players and invites…','','mpdlg',0)}${sw}</div>`;
+  if(MP.role==='host')return`<div class="sec">Multiplayer</div><div class="mut" style="font-size:11px">Room code <b style="font:15px monospace;letter-spacing:2px;color:#ffd84a">${esc(RM.code)}</b>. Friends can join at any time.</div>${who}<div class="btns">${btn('Players and invites…','','mpdlg',0)}${sw}</div>`;
   return`<div class="sec">Nation and multiplayer</div><div class="btns">${sw}${btn('Play this game online…','','mpdlg',0)}</div><div class="mut" style="font-size:11px">Online: friends join this game with a room code and pick a nation; the AI hands it over.</div>`}

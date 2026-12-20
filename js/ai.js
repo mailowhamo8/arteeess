@@ -28,7 +28,7 @@ function aiAirDefense(n){if(!n.atWar)return;const hit=n.cl.filter(c=>raided(c,14
 function aiBomberRetreat(n,u){if(u.t!=='bomb')return false;if(u.rest&&G.day<u.rest)return true;
   const calm=u.eng==null&&G.day-(u.flak??-99)>5;if(u.n0==null||calm&&!u.path.length)u.n0=u.n;if(u.n>=u.n0*.6)return false;
   let h=null,bd=1e18;for(const c of n.cl){if(c.cp||raided(c,7))continue;const d=((c.x-u.x)**2+(c.y-u.y)**2)*(c.b.base?.5:1);if(d<bd){bd=d;h=c}}
-  u.n0=null;if(!h)return false;u.eng=null;orderMove(u,h.x,h.y,true);u.rest=G.day+20;if(u.owner!==G.player&&atWar(G.player,u.owner)&&G.day-(G.bRet??-9)>3){G.bRet=G.day;feed(`Battered ${esc(n.name)} bomber wings are turning back.`,'good',null,3000)}return true}
+  u.n0=null;if(!h)return false;u.eng=null;orderMove(u,h.x,h.y,true);u.rest=G.day+20;if(u.owner!==G.player&&atWar(G.player,u.owner)&&G.day-(G.bRet??-9)>3){G.bRet=G.day;feed(`Badly hurt ${esc(n.name)} bomber groups are turning back.`,'good',null,3000)}return true}
 function aiAir(n,u,U){
   if(u.rest&&G.day<u.rest)return;u.rest=0;
   let best=null,bd=(8*S)**2;
@@ -99,7 +99,7 @@ function aiDiplo(n){if(n.rebel)return;const id=n.id,NS=G.nations,sample=[];
       // expel members the leader has come to dislike (rarely)
       if(rnd()<.15){const bad=f.members.find(m=>m!==id&&op(id,m)<-12);if(bad!=null)kickFromFaction(f,bad,'relations collapsed')}
       // a lonely or quarrelsome faction may be wound up by its leader
-      if(f.members.length<=2&&G.day-(f.born||0)>365&&rnd()<.01)disbandFaction(f,'its leader dissolved it')}
+      if(f.members.length<=2&&G.day-(f.born||0)>365&&rnd()<.01)disbandFaction(f,'its leader broke it up')}
     else if(op(id,f.leader)<-10)leaveFaction(id);
     // tempted away by a more attractive faction
     else if(rnd()<.01){const alt=G.factions.find(g=>g.alive&&g.id!==f.id&&!g.closed&&op(id,g.leader)>op(id,f.leader)+40);if(alt){leaveFaction(id);requestJoinFaction(id,alt.id)}}}

@@ -19,21 +19,21 @@ function act(a,d){const id=d.id!=null?+d.id:null,Pn=nat(G.player);sfx('click');
   case'selcities':{G.sel.units.clear();for(const cid of G.sel.cities){const c=G.cities[cid];for(const u of unitsNear(c.x,c.y,.7*S))if(u.owner===G.player)G.sel.units.add(u.id)}renderUnitBar();break}
   case'selall':G.sel.units.clear();for(const u of G.units)if(u.owner===G.player&&!u.dead)G.sel.units.add(u.id);renderUnitBar();break;
   case'selidle':G.sel.units.clear();for(const u of G.units)if(u.owner===G.player&&!u.dead&&!u.path.length&&u.eng==null)G.sel.units.add(u.id);renderUnitBar();break;
-  case'autoall':for(const u of G.units)if(u.owner===G.player&&!u.dead&&UNITS[u.t].cap){u.auto=true;u.autoT=null;u.tc=-1}feed(Pn.atWar?'All infantry and tanks are now auto-capturing enemy cities.':'Auto-capture is set — it starts once we are at war.','good',null,3000);break;
+  case'autoall':for(const u of G.units)if(u.owner===G.player&&!u.dead&&UNITS[u.t].cap){u.auto=true;u.autoT=null;u.tc=-1}feed(Pn.atWar?'All infantry and tanks are now auto-capturing enemy cities.':'Auto-capture is set. It starts once we are at war.','good',null,3000);break;
   case'unselcity':toggleCitySel(G.cities[id]);break;
   case'city':openCity(G.cities[id]);centerOn(G.cities[id].x,G.cities[id].y);break;
-  case'mbuild':{let k=0;for(const cid of G.sel.cities){const c=G.cities[cid];if(c.owner===G.player&&!canBuild(Pn,c,d.t)){startBuild(Pn,c,d.t);k++}}if(k){sfx('build');feed(`${BLD[d.t].n} ordered in ${k} territories.`,'good',null,2500)}else feed('Nothing could be built — check money, resources and limits.','warn',null,2500);renderLeft();break}
+  case'mbuild':{let k=0;for(const cid of G.sel.cities){const c=G.cities[cid];if(c.owner===G.player&&!canBuild(Pn,c,d.t)){startBuild(Pn,c,d.t);k++}}if(k){sfx('build');feed(`${BLD[d.t].n} ordered in ${k} territories.`,'good',null,2500)}else feed('Nothing could be built. Check money, resources and limits.','warn',null,2500);renderLeft();break}
   case'mrecruit':{let k=0,err=null;for(const cid of G.sel.cities){const c=G.cities[cid];if(c.owner!==G.player)continue;const e=recruit(Pn,c,d.t);if(e)err=e;else k++}if(k){sfx('recruit');feed(`Training ${k} × ${UNITS[d.t].n}.`,'good',null,2500)}if(err)feed(`Some could not train: ${esc(err)}`,'warn',null,3000);renderLeft();break}
   case'amove':G.targetMode='move';feed('Click a destination.','',null,2500);break;
   case'ahalt':selUnits().forEach(haltUnit);renderUnitBar();break;
   case'aboard':{const us=selUnits(),land=us.filter(u=>!UNITS[u.t].naval&&!UNITS[u.t].air);if(!land.length)break;
     let ships=us.filter(canCarry);if(!ships.length){const cx=land.reduce((s,u)=>s+u.x,0)/land.length,cy=land.reduce((s,u)=>s+u.y,0)/land.length;let b=null,bd=(4*S)**2;
       for(const s of G.units)if(s.owner===G.player&&canCarry(s)&&shipCap(s)-cargoSlots(s)>.05){const d=(s.x-cx)**2+(s.y-cy)**2;if(d<bd){bd=d;b=s}}if(b)ships=[b]}
-    if(!ships.length){feed('No friendly transport ship within 4° — move a destroyer, cruiser, battleship or carrier close to the coast first.','warn',null,3500);break}
-    ships.sort((a,b)=>(shipCap(b)-cargoSlots(b))-(shipCap(a)-cargoSlots(a)));const k=orderBoard(land,ships[0]);feed(` unit(s) boarding the .`,'good',null,2500);renderUnitBar();break}
+    if(!ships.length){feed('No friendly transport ship within 4°. Move a destroyer, cruiser, battleship or carrier close to the coast first.','warn',null,3500);break}
+    ships.sort((a,b)=>(shipCap(b)-cargoSlots(b))-(shipCap(a)-cargoSlots(a)));const k=orderBoard(land,ships[0]);feed(`${k} unit(s) boarding the ${UNITS[ships[0].t].n}.`,'good',null,2500);renderUnitBar();break}
   case'aunload':{let k=0;for(const s of selUnits())if(s.cargo&&s.cargo.length){s.path=[];k+=unloadShip(s)}if(!k)feed('No troops aboard, or no beach in reach.','warn',null,2500);renderUnitBar();break}
   case'nkall':for(const m of G.msl)if(m.st===0&&m.o===G.player)G.msel.add(m.id);renderUnitBar();break;
-  case'nkauto':{const ms=G.msl.filter(m=>G.msel.has(m.id)&&m.st===0),on=!ms.every(m=>m.auto);ms.forEach(m=>m.auto=on);if(on)feed(Pn.atWar?'Auto-target on: these missiles will strike the most populous enemy cities.':'Auto-target on: they will fire once we are at war.','war',null,4000);renderUnitBar();break}
+  case'nkauto':{const ms=G.msl.filter(m=>G.msel.has(m.id)&&m.st===0),on=!ms.every(m=>m.auto);ms.forEach(m=>m.auto=on);if(on)feed(Pn.atWar?'Auto-target on: these missiles will hit the biggest enemy cities.':'Auto-target on: they will fire once we are at war.','war',null,4000);renderUnitBar();break}
   case'nkclear':G.msel.clear();renderUnitBar();break;
   case'aauto':G.autoMenu=!G.autoMenu;G.strikeMenu=false;renderUnitBar();break;
   // pick what the selected infantry & tanks auto-capture: 'all' enemies, one country's id, or 'off'
@@ -42,7 +42,7 @@ function act(a,d){const id=d.id!=null?+d.id:null,Pn=nat(G.player);sfx('click');
   case'aautoC':{const us=selUnits(),on=!us.every(u=>u.auto);us.forEach(u=>u.autoT=null);let skip=0;for(const u of us){if(!UNITS[u.t].cap){if(on)skip++;continue}u.auto=on;u.tc=-1;if(!on)u.path=[]}
     if(on&&skip)feed(`${skip} stack(s) can't occupy cities (only infantry and tanks can).`,'warn',null,3000);if(on&&!Pn.atWar)feed('Auto-capture will start once we are at war.','warn',null,3000);renderUnitBar();break}
   case'aam':{const us=selUnits(),on=!us.every(u=>u.am);us.forEach(u=>u.am=on);renderUnitBar();break}
-  case'amerge':{const r=mergeUnits(selUnits());if(r.far)feed(`${r.far} stack(s) were too far away to merge — move them together first.`,'warn',null,3000);renderUnitBar();break}
+  case'amerge':{const r=mergeUnits(selUnits());if(r.far)feed(`${r.far} stack(s) were too far away to merge. Move them together first.`,'warn',null,3000);renderUnitBar();break}
   case'asplit':{let k=0;for(const u of selUnits()){const v=splitUnit(u);if(v){G.sel.units.add(v.id);k++}}if(!k)feed('These stacks are already as small as they can be.','warn',null,2500);renderUnitBar();break}
   case'adisband':{for(const u of selUnits()){Pn.manpower+=unitMen(u)*.8;killUnit(u)}pruneUnits();renderUnitBar();break}
   case'aclear':G.sel.units.clear();renderUnitBar();break;
@@ -52,10 +52,10 @@ function act(a,d){const id=d.id!=null?+d.id:null,Pn=nat(G.player);sfx('click');
   case'ally':proposeAlliance(G.player,id);renderLeft();break;case'unally':breakAlliance(G.player,id);renderLeft();break;
   case'finvite':inviteFaction(Pn.faction,id);break;case'fcreate':createFaction(G.player,$('#fname').value);renderBig();break;case'fleave':leaveFaction(G.player);renderBig();break;
   case'fjoin':{const e=requestJoinFaction(G.player,id);if(e==='declined'||e==='busy'){}else if(e)feed(esc(e),'warn',null,2500);renderBig();break}
-  case'fkick':{const f=G.factions[Pn.faction];if(f&&f.leader===G.player)kickFromFaction(f,id,'expelled by the leader');renderBig();break}
+  case'fkick':{const f=G.factions[Pn.faction];if(f&&f.leader===G.player)kickFromFaction(f,id,'kicked out by the leader');renderBig();break}
   case'fpromote':{const f=G.factions[Pn.faction];if(f&&f.leader===G.player){f.leader=id;news(`${esc(nat(id).name)} now leads <b>${esc(f.name)}</b>.`,[id],'good')}renderBig();break}
   case'ftoggle':{const f=G.factions[Pn.faction];if(f&&f.leader===G.player)f.closed=!f.closed;renderBig();break}
-  case'fdisband':{const f=G.factions[Pn.faction];if(f&&f.leader===G.player)disbandFaction(f,'dissolved by its leader');renderBig();break}
+  case'fdisband':{const f=G.factions[Pn.faction];if(f&&f.leader===G.player)disbandFaction(f,'broken up by its leader');renderBig();break}
   case'tradedlg':tradeDialog(id);break;case'bfix':borderFixDialog(id);break;case'reldlg':releaseDialog(id,releasables(G.player).get(id)||[]);break;case'relgrp':{const g=G.relG&&G.relG[id];if(g)releaseDialog(g[0]===G.player?-1:g[0],g[1]);break}case'relpup':case'relideo':case'relgo':relAct(a,d);break;case'formdlg':case'formgo':formAct(a,d);break;case'techgo':case'techcancel':techAct(a,d);break;case'flagdlg':case'namedlg':case'flagset':case'flaghset':case'nameset':identityAct(a,d);break;case'bft':case'bfpay':case'bfgo':bfAct(a,d);break;
   case'lsdlg':saleDialog(G.saleSel||[]);break;case'lspick':case'lsprice':case'lsgo':lsAct(a,d);break;
   case'selcore':{const c=G.cities[id];if(!c)break;const s=new Set(G.cities.filter(x=>x.core===c.core&&x.owner===c.owner).map(x=>x.id));

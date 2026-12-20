@@ -109,7 +109,7 @@ function renameNation(n,nm,quiet){nm=String(nm).trim().slice(0,48);if(!nm||nm===
 function setFlag(n,v){n.flagV=v&&v.p?v:null;BADGE&&BADGE.clear();G.mapDirty=true}
 
 /* ---- AI: restyle on a change of government, and occasionally take a historical name it has earned ---- */
-function restyleForIdeo(n,k){n.ideo0??=n.ideo;n.base??=n.name;if(isHuman(n.id)){pushP(n.id);try{feed(`New government: you can restyle our flag and name in the Politics tab.`,'good',null,5000);return}finally{popP()}}
+function restyleForIdeo(n,k){n.ideo0??=n.ideo;n.base??=n.name;if(isHuman(n.id)){pushP(n.id);try{feed(`New government: you can change our flag and name in the Politics tab.`,'good',null,5000);return}finally{popP()}}
   {const hf=histFlagFor(n,null,k);if(hf&&rnd()<.5)setFlag(n,{p:'hist',h:hf.k});else if(rnd()<.8)setFlag(n,ideoFlag(n,k))}
   if(rnd()<.75){const h=(HIST[n.iso2]||[]).filter(([nm,ide,req])=>ide===k&&!(req||[]).some(i=>!holdsNation(n,i)));
     const nm=h.length&&rnd()<.6?h[0][0]:k===n.ideo0?n.base:NAME_FORMS[k][rnd()<.7?0:Math.floor(rnd()*NAME_FORMS[k].length)].replace('{b}',baseName(n));renameNation(n,nm);
@@ -120,9 +120,9 @@ function aiIdentityTick(n){if(rnd()>.04)return;const h=(HIST[n.iso2]||[]).filter
 /* ---- player UI ---- */
 function identityHTML(){const P=nat(G.player);return`<div class="sec">Flag and name</div><div class="card" style="display:flex;align-items:center;gap:10px">${flag(P,'big')}<div class="t" style="flex:1"><b>${esc(P.name)}</b><small>${P.base&&P.base!==P.name?'Originally '+esc(P.base):'Our original name'}</small></div>${btn('Flag…','','flagdlg',0)}${btn('Name…','','namedlg',0)}</div>`}
 function flagDialog(){const P=nat(G.player),cur=vkey(flagSpec(P));
-  modal(`<div class="ph"><div><h2>Choose a flag</h2><div class="sub">Versions drawn from our national colours</div></div><button class="x" data-act="closemodal">X</button></div><div class="pb">
-  ${histFlags(P.iso2).length?`<div class="sec">Historical and alternate</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${histFlags(P.iso2).map(h=>{const v={p:'hist',h:h.k},u=flagURL({...P,flagV:v});
-    return`<button class="${vkey(v)===cur?'on':''}" data-act="flaghset" data-v="${h.k}" style="padding:6px" data-tip="${esc(h.n)}${h.s?(CENSOR?' (censored: turn off censoring in Settings to show the original)':' (sensitive)'):''}"><img src="${u}" style="width:100%;aspect-ratio:3/2;display:block"><small style="display:block;margin-top:3px;font-size:10px;line-height:1.2">${esc(h.n)}${h.s&&CENSOR?' · censored':''}</small></button>`}).join('')}</div><div class="sec">Drawn from our colours</div>`:''}
+  modal(`<div class="ph"><div><h2>Choose a flag</h2><div class="sub">Versions made from our national colours</div></div><button class="x" data-act="closemodal">X</button></div><div class="pb">
+  ${histFlags(P.iso2).length?`<div class="sec">Historical and other</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${histFlags(P.iso2).map(h=>{const v={p:'hist',h:h.k},u=flagURL({...P,flagV:v});
+    return`<button class="${vkey(v)===cur?'on':''}" data-act="flaghset" data-v="${h.k}" style="padding:6px" data-tip="${esc(h.n)}${h.s?(CENSOR?' (censored: turn off censoring in Settings to show the original)':' (sensitive)'):''}"><img src="${u}" style="width:100%;aspect-ratio:3/2;display:block"><small style="display:block;margin-top:3px;font-size:10px;line-height:1.2">${esc(h.n)}${h.s&&CENSOR?' · censored':''}</small></button>`}).join('')}</div><div class="sec">Made from our colours</div>`:''}
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${flagOpts(P).map((v,i)=>{const u=flagURL({...P,flagV:v});return`<button class="${vkey(v.p==='off'&&!v.e?null:v)===cur?'on':''}" data-act="flagset" data-v="${i}" style="padding:6px">${u?`<img src="${u}" style="width:100%;aspect-ratio:3/2;display:block">`:'…'}</button>`}).join('')}</div></div>`)}
 function nameDialog(){const P=nat(G.player),os=nameOpts(P);
   const row=o=>`<button class="${o.nm===P.name?'on':''}" ${o.miss?'disabled':''} data-act="nameset" data-v="${esc(o.nm)}" style="text-align:left;display:block;width:100%;margin-bottom:3px">${esc(o.nm)} <small class="mut">${o.why||''}${o.ideo?IDEO[o.ideo].n:''}${o.miss?' · needs '+o.miss.map(i=>esc(G.nations.find(m=>m.iso2===i)?.name||i)).join(', '):''}</small></button>`;

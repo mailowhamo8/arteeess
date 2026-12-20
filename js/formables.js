@@ -109,7 +109,7 @@ function formNation(n,F){const st=formStatus(n,F);if(!canFormAt(n,F)||!st.ok)ret
   n.stability=Math.min(100,n.stability+10);
   for(const t of ids){const T=nat(t);if(T.alive)addOp(t,n.id,-30,-10)}for(const t of n.nbrs)if(!ids.has(t))addOp(t,n.id,-5);
   G.bordersDirty=true;G.mapDirty=true;rebuildWarSet();
-  const txt=`${flag(n,'sm')} <b>${esc(n.name)}</b> has been proclaimed${k?`, uniting ${k} cities as its own`:''}.`;
+  const txt=`${flag(n,'sm')} <b>${esc(n.name)}</b> has been declared${k?`, uniting ${k} cities as its own`:''}.`;
   if(isHuman(n.id)){pushP(n.id);try{feed(txt,'good',null,9000);sfx('capture')}finally{popP()}}else news(txt,[n.id],'warn',8000);return true}
 
 // AI: proclaim a formable once it qualifies (checked with the weekly identity tick)
@@ -118,9 +118,9 @@ function aiFormables(n){if((isHuman(n.id)||n.rebel))return;for(const F of formab
 /* ---- player UI: Politics tab section and dialog ---- */
 function formablesHTML(){const P=nat(G.player);const fs=formablesFor(P);if(!fs.length)return'';
   const ready=fs.filter(F=>formStatus(P,F).ok).length;
-  return`<div class="sec">Formable nations</div><div class="card" style="display:flex;align-items:center;gap:10px"><div class="t" style="flex:1"><b>${fs.length} nation${fs.length>1?'s':''} we could proclaim</b><small>${ready?`<span class="g">${ready} ready to form</span>`:'Control the required lands (their capitals, or as our puppets) to unlock them'}</small></div>${btn('Formables…',ready?'primary':'','formdlg',0)}</div>`}
+  return`<div class="sec">Formable nations</div><div class="card" style="display:flex;align-items:center;gap:10px"><div class="t" style="flex:1"><b>${fs.length} nation${fs.length>1?'s':''} we could form</b><small>${ready?`<span class="g">${ready} ready to form</span>`:'Control the required lands (their capitals, or as our puppets) to unlock them'}</small></div>${btn('Formables…',ready?'primary':'','formdlg',0)}</div>`}
 function formDialog(){const P=nat(G.player),fs=formablesFor(P);
-  modal(`<div class="ph"><div><h2>Formable nations</h2><div class="sub">Hold each required nation's original capital, or have it as our puppet. Forming makes those lands our cores and folds required puppets into us.</div></div><button class="x" data-act="closemodal">X</button></div><div class="pb">
+  modal(`<div class="ph"><div><h2>Formable nations</h2><div class="sub">Hold each required nation's original capital, or have it as our puppet. Forming makes those lands our cores and merges the required puppets into us.</div></div><button class="x" data-act="closemodal">X</button></div><div class="pb">
   ${fs.map(F=>{const st=formStatus(P,F),fl=F.f&&HFLAGS.get(F.f)?`<img src="${flagURL({...P,id:-1,iso2:'',flagV:{p:'hist',h:F.f}})}" style="width:54px;height:36px;display:block;flex:none">`:'';
     const req=st.req.map(r=>`<span class="chip ${r.ok?'g':''}" style="${r.ok?'':'opacity:.6'}">${r.ok?ico('check'):''} ${esc(r.n.name)}</span>`).join(' ');
     const why=st.ok?'':!st.ideo?`Needs a ${IDEO[F.ideo].n.toLowerCase()} government`:P.atWar&&!st.miss.length?'Cannot form during a war':`${st.miss.length} of ${st.req.length} still needed`;

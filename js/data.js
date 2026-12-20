@@ -78,7 +78,7 @@ const IDEO={
  the:{n:'Theocracy',c:'#3fae6a',inc:.9,mp:1.2,stab:6,just:.9,we:.7,atk:1.05,up:1,bld:1}};
 const IK=Object.keys(IDEO);
 const TAX=[{n:'Low Taxes',inc:.8,stab:6},{n:'Normal Taxes',inc:1,stab:0},{n:'High Taxes',inc:1.2,stab:-8},{n:'Extreme Taxes',inc:1.4,stab:-18}];
-const CONS=[{n:'Volunteer Army',r:.012,stab:4,inc:1},{n:'Limited Conscription',r:.025,stab:0,inc:1},{n:'Extensive Conscription',r:.05,stab:-6,inc:.95},{n:'Total Mobilization',r:.1,stab:-15,inc:.85}];
+const CONS=[{n:'Volunteer Army',r:.012,stab:4,inc:1},{n:'Limited Conscription',r:.025,stab:0,inc:1},{n:'Wide Conscription',r:.05,stab:-6,inc:.95},{n:'Total Call-up',r:.1,stab:-15,inc:.85}];
 
 const START_IDEO={};Object.entries({com:'CN VN LA CU KP',the:'IR AF VA',mon:'SA AE QA KW OM BH BN SZ JO MA',aut:'RU BY TM TJ ER VE NI MM SD AZ UZ'}).forEach(([k,v])=>v.split(' ').forEach(i=>START_IDEO[i]=k));
 // [members, opinion bonus between each pair]

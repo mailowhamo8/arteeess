@@ -16,11 +16,11 @@ function updateFragility(){const A=G.nations.filter(n=>n.alive&&!n.rebel&&n.pop>
 const fragility=n=>{const f=FRAG.get(n.id)??.5;return clamp(f*.75+(60-n.stability)/100+(n.warEx||0)/60,0,1)};
 function govChange(n,k,kind){const old=n.ideo;changeIdeo(n,k);if(n.ideo===old)return;n.govT=G.day;
   n.ai.agg=AGG0[k]*rr(.5,1.5);n.stability=kind==='coup'?Math.max(n.stability-6,32):kind==='vote'?n.stability:Math.max(28,n.stability-10);n.support[k]=Math.max(n.support[k],45);
-  const T={coup:`${ico('warn')} Military coup in ${flag(n,'sm')} <b>${esc(n.name)}</b>: the army has seized power.`,
+  const T={coup:`${ico('warn')} Military coup in ${flag(n,'sm')} <b>${esc(n.name)}</b>: the army has taken power.`,
     rev:`${ico('flame')} Revolution in ${flag(n,'sm')} <b>${esc(n.name)}</b>: the ${IDEO[old].n.toLowerCase()} government has fallen to a ${IDEO[k].n.toLowerCase()} uprising.`,
-    demo:`${ico('dove')} Mass protests topple the regime in ${flag(n,'sm')} <b>${esc(n.name)}</b>: free elections bring democracy.`,
-    resto:`${ico('medal')} The monarchy is restored in ${flag(n,'sm')} <b>${esc(n.name)}</b>.`,
-    vote:`${ico('check')} Election upset in ${flag(n,'sm')} <b>${esc(n.name)}</b>: a ${IDEO[k].n.toLowerCase()} movement wins power.`}[kind];
+    demo:`${ico('dove')} Huge protests bring down the government in ${flag(n,'sm')} <b>${esc(n.name)}</b>: free elections bring democracy.`,
+    resto:`${ico('medal')} The monarchy is back in ${flag(n,'sm')} <b>${esc(n.name)}</b>.`,
+    vote:`${ico('check')} Surprise election result in ${flag(n,'sm')} <b>${esc(n.name)}</b>: a ${IDEO[k].n.toLowerCase()} movement wins power.`}[kind];
   if(isHuman(n.id)){pushP(n.id);try{feed(T,'war',null,9000);}finally{popP()}}else news(T,[n.id],'warn',6000)}
 function politicsTick(){updateFragility();
   for(const n of G.nations){if(!n.alive||n.rebel)continue;const s=n.support,f=fragility(n),me=isHuman(n.id);
@@ -33,7 +33,7 @@ function politicsTick(){updateFragility();
     const RB={'Middle East':{the:1.8,mon:1.3},Africa:{aut:1.2,com:1.2},Asia:{com:1.4,mon:1.1},Europe:{dem:1.3,mon:1.1},'South America':{com:1.3,aut:1.2},'North America':{dem:1.2}}[region(n)]||{};
     let opp=null,ow=0;for(const k of IK){if(k===n.ideo)continue;const w=s[k]*(RB[k]||1)*rr(.7,1.3);if(w>ow){ow=w;opp=k}}
     // military coup: fragile states, unpopular governments, failing wars
-    const poor=FRAG.get(n.id)??.5;if(rnd()<f*f*poor*.008*(n.stability<45?2:1)*(n.ideo==='aut'?.4:1)){if(n.ideo==='aut'){n.stability-=8;news(`${ico('warn')} Generals in ${flag(n,'sm')} <b>${esc(n.name)}</b> overthrew the ruling junta.`,[n.id],'warn',5000)}else govChange(n,'aut','coup');continue}
+    const poor=FRAG.get(n.id)??.5;if(rnd()<f*f*poor*.008*(n.stability<45?2:1)*(n.ideo==='aut'?.4:1)){if(n.ideo==='aut'){n.stability-=8;news(`${ico('warn')} Generals in ${flag(n,'sm')} <b>${esc(n.name)}</b> threw out the old military rulers.`,[n.id],'warn',5000)}else govChange(n,'aut','coup');continue}
     // revolution: a strong opposition and a shaky state
     if(s[opp]*(RB[opp]||1)>27&&(n.stability<50||f>.55)&&rnd()<.025+f*.08){govChange(n,opp,opp==='dem'?'demo':opp==='mon'?'resto':'rev');continue}
     // a regime losing its grip gives way to democracy

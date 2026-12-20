@@ -36,7 +36,7 @@ function askToJoin(w,side){if(!w||!G.wars.includes(w))return;const L=nat(leaderO
   const k=side+G.player;if(G.day-(w.jask[k]??-999)<30)return feed(`We asked ${esc(L.name)} recently. Wait a month before asking again.`,'warn',null,3000);
   const {p,why}=joinChance(w,side);if(!p)return feed(why+'.','warn',null,3500);w.jask[k]=G.day;
   if(rnd()<p){joinSide(w,G.player,side);feed(`${flag(L,'sm')} <b>${esc(L.name)}</b> accepted: we joined <b>${esc(w.name)}</b> against ${esc(nat(leaderOf(w,os)).name)}.`,'good',null,6000);sfx('war')}
-  else{addOp(L.id,G.player,-2);feed(`${flag(L,'sm')} <b>${esc(L.name)}</b> declined our offer to join the war.`,'warn',null,4000)}
+  else{addOp(L.id,G.player,-2);feed(`${flag(L,'sm')} <b>${esc(L.name)}</b> said no to our offer to join the war.`,'warn',null,4000)}
   renderBig()}
 function joinSide(w,i,side){const os=OS(side);w[side].push(i);for(const e of w[os])addOp(e,i,-30);addOp(leaderOf(w,side),i,8);
   const n=nat(i);n.atWar=true;rebuildWarSet();G.bordersDirty=true;
