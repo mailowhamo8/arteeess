@@ -33,7 +33,8 @@ function leaveFaction(i,quiet){const n=nat(i);if(n.faction<0)return;const f=G.fa
 const facOf=i=>{const n=nat(i);return n.faction>=0?G.factions[n.faction]:null};
 function facAddMember(f,b){const B=nat(b);if(B.faction>=0||!f.alive)return;B.faction=f.id;f.members.push(b);
   news(`${flag(B,'sm')} <b>${esc(B.name)}</b> joined the faction <b>${esc(f.name)}</b>.`,[b,f.leader],'good',5000);
-  for(const h of humans())if(f.members.includes(h))inCtx(h,()=>sfx('faction'));
+  // the sound is for the nation that joined and for the faction's leader, not every member
+  for(const h of humans())if(h===b||h===f.leader)inCtx(h,()=>sfx('faction'));
   for(const m of f.members)if(m!==b){addOp(m,b,10);addOp(b,m,10)}}
 // Strongest remaining member takes over
 function passLeadership(f,why){const m=f.members.filter(x=>nat(x).alive);if(!m.length)return disbandFaction(f,why);
