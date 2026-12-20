@@ -206,7 +206,7 @@ function guestLeft(g){const n=nat(g),nm=MP.names.get(g)||'A player';(MP.left||(M
   feed(`<b>${esc(nm)}</b> disconnected. The AI now runs ${n?flag(n,'sm')+' <b>'+esc(n.name)+'</b>':'their nation'}; they can rejoin with the room code and pick it again.`,'warn',null,10000)}
   for(const [id,a] of MP.asks)if(a.g===g)MP.asks.delete(id)}
 function hostLost(){if(!G.started)return;MP.role=null;MP.host=null;G.hum=new Set([G.player]);G.paused=true;renderSpeed();
-  ORIG.modal(`<div class="ph"><h2>Connection to the host lost</h2></div><div class="pb"><p>The multiplayer game has ended for you. You can keep playing this world on your own from where it stopped (the AI takes over the other players), or reload to start again.</p><div class="btns"><button data-act="closemodal">Keep playing offline</button><button onclick="location.reload()">Main menu</button></div></div>`)}
+  ORIG.modal(`<div class="ph"><h2>Connection to the host lost</h2></div><div class="pb"><p>The multiplayer game has ended for you. You can keep playing this world on your own from where it stopped (the AI takes over the other players), or reload to start again.</p><div class="btns"><button data-act="closemodal">Keep playing offline</button><button onclick="location.reload()">Main menu</button></div></div>`);sfx('alert')}
 // closing the tab ends the connection at once instead of waiting for it to time out
 addEventListener('pagehide',()=>{if(MP.host)MP.host.close();for(const p of MP.peers.values())p.close()});
 function mpStartTick(){if(!MP.tick)MP.tick=setInterval(()=>mpHostClock(performance.now()),200)}

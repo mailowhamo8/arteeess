@@ -5,7 +5,7 @@ function justNeed(a,b,type){const A=nat(a),B=nat(b),cc=G.cities.filter(c=>c.owne
 function startJustify(a,b,type){const A=nat(a);if(friendly(a,b)||atWar(a,b)||A.just[b]||A.overlord>=0)return false;A.just[b]={type,p:0,need:justNeed(a,b,type),ready:false,done:0};notifyJust(A,nat(b),type);return true}
 function notifyJust(A,B,type){const rg=type==='regime';addOp(B.id,A.id,-30,-8);for(const m of G.nations)if(m.alive&&m.id!==A.id&&m.id!==B.id&&op(m.id,B.id)>30&&!(rg&&m.ideo===A.ideo))addOp(m.id,A.id,rg?-3:-6);
   const txt=`${flag(A,'sm')} <b>${esc(A.name)}</b> is justifying a war of <b>${goalName(type)}</b> against ${flag(B,'sm')} <b>${esc(B.name)}</b>.`;
-  if(isHuman(B.id)){pushP(B.id);try{feed(txt,'war');sfx('alert')}finally{popP()}}else news(txt,[A.id,B.id],'warn',6000)}
+  if(isHuman(B.id)){pushP(B.id);try{feed(txt,'war')}finally{popP()}}else news(txt,[A.id,B.id],'warn',6000)}
 function declareWar(a,b,goal){
   if(atWar(a,b)||!nat(a).alive||!nat(b).alive)return null;const A=nat(a),B=nat(b);
   if(A.allies.has(b)){A.allies.delete(b);B.allies.delete(a)}

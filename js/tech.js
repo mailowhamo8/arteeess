@@ -74,7 +74,7 @@ function dailyTech(){
     if(!n.rsch&&n.rq&&n.rq.length){const T=TECHM.get(n.rq[0]);if(!T||hasTech(n,T.id)){n.rq.shift();continue}if(!techCan(n,T)){n.rq.shift();startTech(n,T)}}
     const r=n.rsch;if(!r)continue;r.d+=1;if(r.d<r.need)continue;
     n.tech[r.id]=1;n.rsch=null;techFx(n);const T=TECHM.get(r.id);
-    if(isHuman(n.id)){pushP(n.id);try{feed(`Research complete: <b>${esc(T.n)}</b> (${T.d}).`,'good',null,5000);sfx('alert');if(G.bigTab==='tech')renderBig()}finally{popP()}}
+    if(isHuman(n.id)){pushP(n.id);try{feed(`Research complete: <b>${esc(T.n)}</b> (${T.d}).`,'good',null,5000);if(G.bigTab==='tech')renderBig()}finally{popP()}}
     else if(T.id==='nukes')news(`${flag(n,'sm')} <b>${esc(n.name)}</b> has completed a nuclear weapons programme.`,[n.id],'war',6000)}}
 
 // AI: keep a project running when it can afford it; aggressive regimes lean military

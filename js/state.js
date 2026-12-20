@@ -65,4 +65,4 @@ function canAskPlayer(from,kind){
 function news(html,ids,cls='',ttl=6000){const hs=humans();if(!hs.length)return news1(html,ids,cls,ttl);for(const h of hs)inCtx(h,()=>news1(html,ids,cls,ttl))}
 function news1(html,ids,cls='',ttl=6000,snd){const p=G.player,me=p>=0?nat(p):null;
   const show=ids.some(i=>i===p||(me&&me.nbrs.has(i))||(nat(i)&&nat(i).rank<12));
-  if(show){feed(html,cls,null,ttl);sfx(snd||(cls==='war'?'world':'newspop'))}else logOnly(html)}
+  if(show)feed(html,cls,null,ttl);else logOnly(html)}   // news notifications are silent: news sounds are kept for full-screen pop-ups

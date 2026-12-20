@@ -9,7 +9,7 @@ function feed(html,cls='',btns=null,ttl=6000){const box=$('#feed'),d=document.cr
   if(btns){const b=document.createElement('div');b.className='btns';for(const [l,c,fn] of btns){const x=document.createElement('button');x.className=c;x.textContent=l;x.onclick=ev=>{ev.stopPropagation();d.remove();fn&&fn()};b.appendChild(x)}d.appendChild(b)}
   box.prepend(d);let guard=0;while(box.children.length>5&&guard++<20){const last=[...box.children].reverse().find(x=>!x.querySelector('button'));if(!last)break;last.remove()}
   if(ttl)setTimeout(()=>d.remove(),ttl);logOnly(html);return d}
-function ask(html,yes,no,cls=''){sfx('alert');G.pendingAsks++;let done=false;
+function ask(html,yes,no,cls=''){G.pendingAsks++;let done=false;
   const fin=()=>{if(done)return false;done=true;G.pendingAsks=Math.max(0,G.pendingAsks-1);return true};
   const el=feed(html,cls,[['Accept','',()=>{if(fin())yes&&yes()}],['Decline','',()=>{if(fin())no&&no()}]],0);
   setTimeout(()=>{if(fin()){el.remove();no&&no()}},60000)}
@@ -268,4 +268,4 @@ function peaceDialog(wid){const w=G.wars.find(w=>w.id===wid);if(!w)return;const 
   <div class="btns"><button data-act="peacesend">Send offer</button><button data-act="closemodal">Cancel</button></div></div>`);peacePred()}
 function peaceTerms(){return{type:document.querySelector('input[name=pt]:checked').value,treasury:$('#ptr').checked,tidy:$('#ptidy').checked}}
 function peacePred(){const w=G.peaceW,s=sideOf(w,G.player),other=s==='att'?w.ld:w.la,ok=aiAcceptPeace(other,w,peaceTerms());$('#ppred').innerHTML=ok?'<span class="g">They will likely accept.</span>':'<span class="r">They will refuse.</span>'}
-function gameOver(){modal(`<div class="ph"><h2>Your nation has fallen</h2></div><div class="pb"><p>History will remember you. You can keep watching the world or start again.</p><div class="btns"><button class="primary" data-act="mpswitch">Lead another nation</button><button data-act="closemodal">Spectate</button>${MP.role==='guest'?'':'<button onclick="location.reload()">New game</button>'}</div></div>`);G.hum.delete(G.player);G.player=-1}
+function gameOver(){modal(`<div class="ph"><h2>Your nation has fallen</h2></div><div class="pb"><p>History will remember you. You can keep watching the world or start again.</p><div class="btns"><button class="primary" data-act="mpswitch">Lead another nation</button><button data-act="closemodal">Spectate</button>${MP.role==='guest'?'':'<button onclick="location.reload()">New game</button>'}</div></div>`);sfx('alert');G.hum.delete(G.player);G.player=-1}

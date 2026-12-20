@@ -40,7 +40,9 @@ function playCustom(){if(!AU.custom.length)return;if(AU.el)AU.el.pause();AU.el=n
 const SFX_GAP={newspop:2500,world:4000,alert:800,built:1200,event:1000};
 // generic news sounds wait a moment and give way to any more specific sound raised by the same event
 const SFX_LOW=new Set(['newspop','world']);
-function sfx(k){if(!AU.ctx)return;const now=performance.now();
+// news and alert sounds belong to full-screen pop-ups with buttons (events, game over...): never for notifications
+const SFX_POPUP=new Set(['newspop','world','alert','event']);
+function sfx(k){if(!AU.ctx)return;if(SFX_POPUP.has(k)&&!G.modalOpen)return;const now=performance.now();
   if(SFX_LOW.has(k)){if(now-(AU.lastAny||0)<1500)return;setTimeout(()=>{if(performance.now()-(AU.lastAny||0)>=1500)sfx1(k)},0);return}
   if(k!=='click')AU.lastAny=now;sfx1(k)}
 function sfx1(k){const now=performance.now();if(SAMPLES[k]){if(now-(AU.last[k]||0)<(SFX_GAP[k]||300))return;AU.last[k]=now;if(playSample(k))return}
