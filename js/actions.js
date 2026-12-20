@@ -91,7 +91,7 @@ function act(a,d){const id=d.id!=null?+d.id:null,Pn=nat(G.player);sfx('click');
   case'evopt':{const ev=G.curEvent;closeModal();if(ev){ev.e.o[+d.v].f(ev.n,ev.c);G.curEvent=null}break}
   case'save':case'load':savesDialog();break;case'svsave':case'svauto':case'svload':case'svexport':case'svimport':case'svdel':saveAct(a,d);break;case'music':$('#musicIn').click();break;
   case'proc':AU.proc=!AU.proc;renderBig();break;case'aggm':G.aggMul=+d.v;renderBig();break;
-  case'startpick':startSelect(id);break;case'play':startGame(G.startSel);break;
+  case'startpick':startSelect(id);break;case'play':if(G.switching)switchNation(G.startSel);else startGame(G.startSel);break;
   default:if(a.startsWith('mp'))lobbyAct(a,d)}}
 document.addEventListener('input',e=>{if(e.target.id==='mvol'){AU.mv=+e.target.value;if(AU.m)AU.m.gain.value=AU.mv;if(AU.el)AU.el.volume=AU.mv}if(e.target.id==='svol'){AU.sv=+e.target.value;if(AU.s)AU.s.gain.value=AU.sv}});
 $('#musicIn').onchange=e=>{const fs=[...e.target.files];if(!fs.length)return;AU.custom=fs.map(f=>URL.createObjectURL(f)).sort(()=>Math.random()-.5);AU.ci=0;playCustom();feed(`Playing ${fs.length} track(s).`,'good',null,3000)};

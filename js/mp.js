@@ -87,6 +87,7 @@ function guestDom(){const o={};for(const el of document.querySelectorAll('#mbox 
 function mpSend(f,args){const h=MP.host;if(!h)return;h.send({t:'cmd',f,a:enc(args),ui:uiEnc(uiGet()),dom:guestDom()})}
 ORIG.act=act;window.act=function(a,d){
   // a guest on the start screen picks locally and asks the host for the nation
+  if(G.switching&&(a==='startpick'||a==='play'||a==='mpswcancel'))return ORIG.act(a,d);
   if(MP.role==='guest'&&!G.started){if(a==='play')return guestClaim(G.startSel);if(a==='startpick')return ORIG.act(a,d)}
   if(MP.role==='host'&&G.started&&(a==='svload'||a==='svimport'))return feed('Loading a save is not available while hosting a multiplayer game.','warn',null,3500);
   if(MP.role==='guest'&&!LOCAL_ACTS.has(a)&&!a.startsWith('mp')){if(GUEST_BLOCK.has(a))return feed('Only the host can do that in a multiplayer game.','warn',null,2500);sfx('click');mpSend('act',[a,Object.assign({},d)]);return}

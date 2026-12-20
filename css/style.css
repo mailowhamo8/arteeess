@@ -232,3 +232,4 @@ button.danger{background:#7a1f22;color:#fff}
 #chatin{width:100%;box-sizing:border-box;font-size:12px;padding:4px 6px}
 #chat.min #chatlog,#chat.min #chatin{display:none}
 #army:not(.hidden)~#chat{bottom:84px}
+body.switching #top,body.switching #resbar,body.switching #right,body.switching #army,body.switching #alerts,body.switching #wartray,body.switching #peacebar{display:none!important}

@@ -58,7 +58,7 @@ function mpHostBegin(id){MP.me=id;G.hum=new Set([id]);MP.names=new Map([[id,LB.n
   for(const p of MP.pl.values())if(p.res>=0){if(p.res===id){p.res=-1;p.peer.send({t:'pickerr',msg:'The host took that nation. Pick another one.'})}else mpAssign(p,p.res)}
   mpStartTick();mpPickBroadcast();
   const n=MP.pl.size;feed(`Multiplayer game started${n?` with ${n} other player${n===1?'':'s'}`:''}. Friends can still join with room code <b>${esc(RM.code)}</b> (Settings). Only the host sets the game speed; anyone can pause.`,'good',null,10000)}
-function mpRefresh(){if(LB.mode==='host')renderLobby();if(PK.open)renderPicker();if(!G.started&&MP.role&&$('#slist'))renderStartList();if(G.bigTab==='settings'&&typeof renderBig==='function')renderBig()}
+function mpRefresh(){if(LB.mode==='host')renderLobby();if((!G.started||G.switching)&&MP.role&&$('#slist'))renderStartList();if(G.bigTab==='settings'&&typeof renderBig==='function')renderBig()}
 
 /* ---- host lobby (before the game, or "Players" during a hosted game) ---- */
 function hostLobby(){if(!LB.mode){LB.mode='host';LB.err='';if(!G.started)MP.role='host';else mpBecomeHost()}renderLobby();roomHostOpen()}
@@ -124,27 +124,20 @@ function guestPeer(p){MP.host=p;p.onskip=()=>p.send({t:"resync"});
 function lobbyMsg(m){
   if(m.t==='lobby'){if(m.err){LB.err=m.err;return renderLobby()}LB.info=m;if(LB.mode==='guest')renderLobby();return}
   if(m.t==='begin'){if(G.started)return;LB.mode=null;closeModal();showStart();feed('The host started the game. Pick your nation.','good',null,6000);return}
-  if(m.t==='pick'){MP.taken=new Map(m.taken);MP.res=m.res;if(!G.started&&$('#slist')){renderStartList();if(G.startSel>=0)startSelect(G.startSel)}if(PK.open)renderPicker();return}
+  if(m.t==='pick'){MP.taken=new Map(m.taken);MP.res=m.res;if((!G.started||G.switching)&&$('#slist')){renderStartList();if(G.startSel>=0)startSelect(G.startSel)}return}
   if(m.t==='pickok'){MP.res=m.nation;if(!G.started&&G.startSel>=0)startSelect(G.startSel);return}
-  if(m.t==='pickerr'){MP.res=-1;feed(esc(m.msg),'warn',null,5000);if(!G.started&&G.startSel>=0)startSelect(G.startSel);if(PK.open)renderPicker()}}
+  if(m.t==='pickerr'){MP.res=-1;feed(esc(m.msg),'warn',null,5000);if((!G.started||G.switching)&&G.startSel>=0)startSelect(G.startSel)}}
 // a guest on the start screen asks the host for a nation
 function guestClaim(n){if(n<0||!MP.host)return;MP.host.send({t:'claim',nation:n})}
 
 /* ---- switch nation (single-player and multiplayer) ---- */
-const PK={open:false,q:'',sel:-1};
-function openPicker(){PK.open=true;PK.q='';PK.sel=-1;renderPicker();setTimeout(()=>{const e=document.getElementById('pkq');e&&e.focus()},50)}
-function renderPicker(){if(!PK.open)return;const tk=mpTaken(),q=PK.q.toLowerCase(),me=G.player;
-  const list=G.nations.filter(n=>n.alive&&!n.rebel&&n.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name)).map(n=>{const by=tk.get(n.id),own=n.id===me;
-    return`<div class="nrow ${PK.sel===n.id?'on':''}" ${by&&!own?'style="opacity:.45"':''} data-act="mppk" data-id="${n.id}">${flag(n,'sm')}<span>${esc(n.name)}</span><small>${own?'you':by?esc(by):IDEO[n.ideo].n}</small></div>`}).join('');
-  const s=PK.sel>=0?nat(PK.sel):null,by=s&&tk.get(s.id);
-  modal(`<div class="ph"><div><h2>Switch nation</h2><div class="sub">${G.player>=0&&nat(G.player)&&nat(G.player).alive?`The AI takes over ${esc(nat(G.player).name)} and you lead the nation you pick`:'Lead another nation in this world'}</div></div><button class="x" data-act="mpclose">X</button></div><div class="pb">
-    <input id="pkq" placeholder="Search nations…" value="${esc(PK.q)}" oninput="PK.q=this.value;renderPickerList()" style="width:100%;margin-bottom:6px">
-    <div class="list" id="pklist" style="max-height:340px;overflow:auto">${list}</div>
-    ${s?`<div style="display:flex;gap:10px;align-items:center;margin-top:8px">${flag(s,'big')}<div><b>${esc(s.name)}</b><div class="mut">${IDEO[s.ideo].n} · Pop ${fmt(s.pop)} · ${s.cl.length} cities · strength #${s.rank+1}</div></div></div>
-      <div class="btns" style="margin-top:8px">${s.id===me?'<span class="mut">You lead this nation.</span>':by?`<span class="mut">Taken by ${esc(by)}.</span>`:btn('Lead '+esc(s.name),'primary','mplead',s.id)}</div>`:'<div class="mut" style="margin-top:8px">Pick a nation from the list.</div>'}</div>`)}
-function renderPickerList(){const el=document.getElementById('pklist');if(!el)return;const q=document.getElementById('pkq');const pos=q?q.selectionStart:0;renderPicker();const q2=document.getElementById('pkq');if(q2){q2.focus();q2.setSelectionRange(pos,pos)}}
-function switchNation(n){if(!nationFree(n,G.player))return feed('That nation is already taken.','warn',null,3000);
-  PK.open=false;closeModal();
+// Switch nation: back to the main nation-pick screen over the running world; the AI takes over the nation we leave
+function openSwitch(){closeModal();closeLeft();closeBig();G.switching=true;G.startSel=-1;document.body.classList.add('switching');
+  if(!MP.role){G.wasPaused=G.paused;G.paused=true;renderSpeed()}showStart();setTimeout(()=>{const e=document.getElementById('sq');e&&e.focus()},50)}
+function closeSwitch(){if(!G.switching)return;G.switching=false;G.startSel=-1;G.sel.nation=null;document.body.classList.remove('switching');$('#start').classList.add('hidden');
+  if(!MP.role&&G.wasPaused===false){G.paused=false;renderSpeed()}G.mapDirty=true}
+function switchNation(n){if(n===G.player)return closeSwitch();if(!nationFree(n,G.player))return feed('That nation is already taken.','warn',null,3000);
+  closeSwitch();closeModal();
   if(MP.role==='guest'){guestClaim(n);return feed(`Asking the host for ${esc(nat(n).name)}…`,'',null,3000)}
   const old=G.player;if(old>=0){G.hum.delete(old);if(MP.role==='host'){MP.names.delete(old);MP.dirty=true}}
   G.hum.add(n);if(MP.role==='host'){MP.me=n;MP.names.set(n,LB.name||'Host');MP.dirty=true}
@@ -157,11 +150,9 @@ function localSwitch(n,old){G.player=n;MP.me=MP.role?n:MP.me;closeLeft();closeBi
 /* ---- actions ---- */
 function lobbyAct(a,d){const i=+d.id;
   if(a==='mphost')return hostLobby();if(a==='mpjoin')return joinLobby();if(a==='mpdlg')return hostLobby();
-  if(a==='mpswitch')return openPicker();
-  if(a==='mppk'){PK.sel=i;return renderPicker()}
-  if(a==='mplead')return switchNation(i);
+  if(a==='mpswitch')return openSwitch();
+  if(a==='mpswcancel')return closeSwitch();
   if(a==='mpclose'){
-    if(PK.open){PK.open=false;return closeModal()}
     if(LB.mode==='host'&&!G.started&&!MP.begun){for(const p of MP.pl.values())p.peer.close();MP.pl.clear();if(LB.inv&&LB.inv.peer)LB.inv.peer.close();LB.inv=null;roomHostClose();MP.role=null}
     if(LB.mode==='guest')pubUnwatch();
     if(LB.mode==='guest'&&!G.started){roomGuestStop();LB.busy=false;if(MP.host){MP.host.onclose=null;MP.host.close();MP.host=null;MP.role=null}}

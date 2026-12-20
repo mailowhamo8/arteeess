@@ -47,7 +47,7 @@ up to date unless the owner asks.
   browser link over BroadcastChannel. No server of our own and no sign-up: keep it that way.
   No lobby slots: a max-players limit (up to every nation), then everyone picks on the normal start screen; the game
   begins when the host picks. Players (MP.pl) are separate from nations: anyone can switch nation mid-game
-  (Settings > Switch nation, also in single-player); a nation nobody leads is run by the AI. Friends can join a running
+  (Settings > Switch nation, also in single-player, reopens the main nation-pick screen over the running world); a nation nobody leads is run by the AI. Friends can join a running
   game with the room code. The privacy notice is a one-line summary with expandable details.
   Public games: hosts can tick "List publicly" (announced every 5 s on an unencrypted shared MQTT topic, listed in
   the Join screen; treat every listing as untrusted text). Hosts can ban (per-browser id) and require approval to join.

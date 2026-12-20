@@ -56,7 +56,7 @@ function mapClick(e){if(G.peaceSel){const [bx,by]=toBase(e.clientX,e.clientY);pe
   const [bx,by]=toBase(e.clientX,e.clientY),c=cityAt(bx,by);
   if(G.targetMode){const m=G.targetMode;G.targetMode=null;if(c&&m==='nuke')launchNuke(nat(G.player),c);else if(m==='move')moveSelected(c?c.x:bx,c?c.y:by,c);return}
   if(!c){if(!e.shiftKey){G.sel.units.clear();renderUnitBar();closeLeft()}return}
-  if(!G.started){startSelect(c.owner);return}
+  if(!G.started||G.switching){startSelect(c.owner);return}
   if(e.shiftKey){const H=G.clickHist||(G.clickHist=[]);H.push({t:performance.now(),sel:new Set(G.sel.cities),mode:G.leftMode,city:G.sel.city});if(H.length>2)H.shift();toggleCitySel(c);sfx('click');return}
   if(G.sel.units.size&&!e.ctrlKey){G.sel.units.clear();renderUnitBar()}
   openCity(c);sfx('click')}
