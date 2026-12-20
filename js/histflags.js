@@ -194,6 +194,113 @@ HF('KH','dk',{n:'Democratic Kampuchea (1976)',nm:'Kampuchea',ideo:'com',s:1,d:x=
 HF('CD','zaire',{n:'Zaire (1971)',nm:'Zaire',d:x=>{hRC(x,'#007a3d',0,0,60,40);DISC(x,30,20,10,'#f7d117');LINE(x,'#ce1126',2.6,[[26,28],[32,16]]);POLY(x,'#ce1126',[[31,16],[33,10],[35,16]])}});
 HF('MM','burma',{n:'Union of Burma (1948)',nm:'Burma',d:x=>{hRC(x,'#d01c1f',0,0,60,40);hRC(x,'#0f3f8f',0,0,30,20);STAR(x,15,10,6,'#fff');for(let i=0;i<5;i++){const a=-Math.PI/2+i*2*Math.PI/5;STAR(x,15+3.4*Math.cos(a),10+3.4*Math.sin(a),1.1,'#fff')}}});
 
+
+/* ---- more historical and alternate flags ---- */
+// Russia
+HF('RU','fed91',{n:'Russian Federation (1991, lighter colours)',ideo:'dem',d:x=>hHS(x,['#fff','#3a86d6','#e4403a'])});
+HF('RU','navy',{n:"St Andrew's naval ensign",d:x=>{hRC(x,'#fff',0,0,60,40);SALT(x,'#1f5ca8',6)}});
+HF('RU','prov',{n:'Russian Republic (1917)',ideo:'dem',d:x=>{hHS(x,['#fff','#0039a6','#d52b1e']);EAGLE(x,30,20,6,'#f2c230',2)}});
+// United States
+HF('US','15',{n:'Star-Spangled Banner (1795, 15 stars)',d:x=>{STRIPES(x,15,'#b22234','#fff');hRC(x,'#3c3b6e',0,0,26,18.7);GRID(x,1,1,24,16.7,5,3,1.4,'#fff')}});
+HF('US','texas',{n:'Republic of Texas (1839)',d:x=>{hRC(x,'#002868',0,0,20,40);STAR(x,10,20,6,'#fff');hRC(x,'#fff',20,0,40,20);hRC(x,'#bf0a30',20,20,40,20)}});
+HF('US','51',{n:'51-star flag (proposal)',d:x=>{STRIPES(x,13,'#b22234','#fff');hRC(x,'#3c3b6e',0,0,26,21.5);GRID(x,1,1,24,19.5,9,6,.95,'#fff')}});
+// United Kingdom
+HF('GB','scot',{n:'Kingdom of Scotland (Saltire)',ideo:'mon',d:x=>{hRC(x,'#005eb8',0,0,60,40);SALT(x,'#fff',7)}});
+HF('GB','eic',{n:'East India Company ensign',d:x=>{STRIPES(x,13,'#c8102e','#fff');UNION(x,0,0,26,21.5)}});
+// France
+HF('FR','1790',{n:'French tricolour (1790 naval order)',d:x=>VS(x,['#ed2939','#fff','#002395'])});
+HF('FR','bzh',{n:'Brittany (Gwenn-ha-du)',d:x=>{STRIPES(x,9,'#000','#fff');hRC(x,'#fff',0,0,26,22);for(const [a,b] of [[6,6],[13,6],[20,6],[9.5,15],[16.5,15]]){hRC(x,'#000',a-.8,b-2.5,1.6,5);hRC(x,'#000',a-2,b-.8,4,1.6)}}});
+HF('FR','oc',{n:'Occitania (Occitan cross)',d:x=>{hRC(x,'#d81e05',0,0,60,40);GCROSS(x,'#f6c700',5);for(const [a,b] of [[24,14],[36,14],[24,26],[36,26]])DISC(x,a,b,1.6,'#f6c700')}});
+// Germany
+HF('DE','ngc',{n:'North German Confederation (1867)',d:x=>hHS(x,['#000','#fff','#dd0000'])});
+HF('DE','bav',{n:'Kingdom of Bavaria',nm:'Kingdom of Bavaria',ideo:'mon',d:x=>{x.save();x.beginPath();x.rect(0,0,60,40);x.clip();hRC(x,'#fff',0,0,60,40);x.fillStyle='#0098d4';
+  for(let i=-4;i<12;i++)for(let j=-2;j<8;j++)if((i+j)%2===0){const cx=i*7+j*3.5,cy=j*7;x.beginPath();x.moveTo(cx,cy-3.5);x.lineTo(cx+3.5,cy);x.lineTo(cx,cy+3.5);x.lineTo(cx-3.5,cy);x.fill()}x.restore()}});
+HF('DE','saar',{n:'Saar Protectorate (1947)',d:x=>{hRC(x,'#002f9c',0,0,60,40);hRC(x,'#e30613',26,0,34,40);hRC(x,'#fff',18,0,8,40);hRC(x,'#fff',0,16,60,8)}});
+// Italy
+HF('IT','savoy',{n:'Kingdom of Sardinia (Savoy)',ideo:'mon',d:x=>{hRC(x,'#c8102e',0,0,60,40);GCROSS(x,'#fff',7)}});
+HF('IT','sicil',{n:'Kingdom of the Two Sicilies',ideo:'mon',d:x=>{hRC(x,'#fff',0,0,60,40);SHIELD(x,30,21,14,18,'#1e3c8c');for(const [a,b] of [[26,16],[34,16],[30,22]])FLEUR(x,a,b,2.4,'#f2c230');CROWN(x,30,9,4,'#f2c230')}});
+// Spain
+HF('ES','cat',{n:'Catalonia (Senyera)',d:x=>STRIPES(x,9,'#fcdd09','#da121a')});
+HF('ES','rep1873',{n:'First Spanish Republic (1873)',ideo:'dem',d:ES_PLAIN});
+// Portugal
+HF('PT','mon',{n:'Kingdom of Portugal (1830)',nm:'Kingdom of Portugal',ideo:'mon',d:x=>{VS(x,['#0033a0','#fff']);SHIELD(x,30,21,10,13,'#fff');SHIELD(x,30,21,7.5,10,'#0033a0');RING(x,30,21,7.5,'#f2c230',1);CROWN(x,30,9,5,'#f2c230')}});
+HF('PT','cross',{n:'Order of Christ cross',d:x=>{hRC(x,'#fff',0,0,60,40);GCROSS(x,'#c8102e',8);GCROSS(x,'#fff',2.4)}});
+// Netherlands and Belgium
+HF('NL','prince',{n:"Prince's Flag (Prinsenvlag)",d:x=>hHS(x,['#ff8200','#fff','#002f87'])});
+HF('NL','batav',{n:'Batavian Republic (1796)',ideo:'dem',d:x=>{hHS(x,['#ae1c28','#fff','#21468b']);hRC(x,'#ae1c28',0,0,16,14);LION(x,8,7,3,'#fff')}});
+HF('BE','1830',{n:'Belgian Revolution (1830)',d:x=>hHS(x,['#ef3340','#fdda24','#000'])});
+// Switzerland
+HF('CH','helv',{n:'Helvetic Republic (1798)',ideo:'dem',d:x=>hHS(x,['#0b8f3c','#d52b1e','#f2c230'])});
+// Nordic
+// the Swedish-Norwegian union mark ("herring salad") in a box
+function UMARK(x,x0,y0,w,h){const cx=x0+w/2,cy=y0+h/2;POLY(x,'#ba0c2f',[[x0,y0],[x0+w,y0],[cx,cy]]);POLY(x,'#ba0c2f',[[x0,y0+h],[x0+w,y0+h],[cx,cy]]);
+  POLY(x,'#006aa7',[[x0,y0],[x0,y0+h],[cx,cy]]);POLY(x,'#006aa7',[[x0+w,y0],[x0+w,y0+h],[cx,cy]]);SALT(x,'#fecc00',h*.14,x0,y0,w,h);
+  hRC(x,'#fff',cx-h*.12,y0,h*.24,h);hRC(x,'#fff',x0,cy-h*.12,w,h*.24);hRC(x,'#00205b',cx-h*.06,y0,h*.12,h);hRC(x,'#00205b',x0,cy-h*.06,w,h*.12)}
+HF('SE','union',{n:'Sweden with the union mark (1844)',ideo:'mon',d:x=>{hRC(x,'#006aa7',0,0,60,40);hRC(x,'#fecc00',17,0,8,40);hRC(x,'#fecc00',0,16,60,8);UMARK(x,0,0,17,16)}});
+HF('NO','union',{n:'Norway with the union mark (1844)',ideo:'mon',d:x=>{hRC(x,'#ba0c2f',0,0,60,40);hRC(x,'#fff',16,0,10,40);hRC(x,'#fff',0,15,60,10);hRC(x,'#00205b',18,0,6,40);hRC(x,'#00205b',0,17,60,6);UMARK(x,0,0,16,15)}});
+HF('FI','red',{n:"Finnish Socialist Workers' Republic (1918)",ideo:'com',d:x=>hRC(x,'#d40000',0,0,60,40)});
+HF('FI','lion',{n:'Kingdom of Finland (1918)',nm:'Kingdom of Finland',ideo:'mon',d:x=>{hRC(x,'#c8102e',0,0,60,40);LION(x,30,21,9,'#f2c230');CROWN(x,30,8,3.5,'#f2c230')}});
+HF('IS','falcon',{n:'Icelandic falcon flag (1870s)',d:x=>{hRC(x,'#0048e0',0,0,60,40);POLY(x,'#fff',[[30,9],[34,13],[33,19],[37,27],[33,26],[30,31],[27,26],[23,27],[27,19],[26,13]])}});
+// Ireland
+HF('IE','harp',{n:'Green harp flag',d:x=>{hRC(x,'#169b62',0,0,60,40);x.strokeStyle='#f2c230';x.lineWidth=1.6;x.beginPath();x.moveTo(25,30);x.lineTo(25,10);x.quadraticCurveTo(33,8,37,14);x.lineTo(25,30);x.stroke();for(let i=0;i<5;i++)LINE(x,'#f2c230',.6,[[27+i*2,12+i*.6],[27+i*2,27-i*2.6]])}});
+HF('IE','plough',{n:'Starry Plough (1914)',d:x=>{hRC(x,'#3e5c37',0,0,60,40);for(const [a,b] of [[14,12],[22,14],[30,16],[37,18],[39,27],[48,28],[46,19]])STAR(x,a,b,2,'#f2c230')}});
+// Central and Eastern Europe
+HF('CZ','boh',{n:'Kingdom of Bohemia',ideo:'mon',d:x=>hHS(x,['#fff','#d7141a'])});
+HF('HU','56',{n:'Hungarian Revolution (1956)',ideo:'dem',d:x=>{hHS(x,['#cd2a3e','#fff','#436f4d']);DISC(x,30,20,7,'#1a1a1a')}});
+HF('HU','hpr',{n:"Hungarian People's Republic (1949)",ideo:'com',d:x=>{hHS(x,['#cd2a3e','#fff','#436f4d']);DISC(x,30,20,6,'#6db33f');RING(x,30,20,6,'#f2c230',1);STAR(x,30,15,2,'#cd2a3e')}});
+HF('BG','prb',{n:"People's Republic of Bulgaria",ideo:'com',d:x=>{hHS(x,['#fff','#00966e','#d62612']);DISC(x,10,13,5,'#f2c230');LION(x,10,13,3.5,'#fff');STAR(x,10,7,1.6,'#d62612')}});
+HF('RO','srr',{n:'Socialist Republic of Romania',ideo:'com',d:x=>{VS(x,['#002b7f','#fcd116','#ce1126']);DISC(x,30,20,6,'#2a8c3c');RAYS(x,30,20,5,'#f2c230',12,.5);STAR(x,30,13,2,'#ce1126')}});
+HF('RO','89',{n:'Romanian Revolution (1989)',ideo:'dem',d:x=>{VS(x,['#002b7f','#fcd116','#ce1126']);DISC(x,30,20,6,'#1a1a1a')}});
+HF('AL','psr',{n:"People's Socialist Republic of Albania",ideo:'com',d:x=>{hRC(x,'#e41e20',0,0,60,40);EAGLE(x,30,21,10,'#000',2);STAR(x,30,6,2.6,'#f2c230')}});
+HF('BY','wrw',{n:'White-red-white flag (1991)',ideo:'dem',d:x=>hHS(x,['#fff','#ce1720','#fff'])});
+HF('BY','ssr',{n:'Byelorussian SSR',ideo:'com',d:x=>{hHS(x,['#c8313e','#c8313e','#4aa657']);hRC(x,'#fff',0,0,7,40);for(let i=0;i<8;i++)hRC(x,'#c8313e',2.5,2+i*5,2,2.4);HAMMER(x,13,7,3.5,'#f2c230')}});
+HF('UA','unr',{n:"Ukrainian People's Republic (1918, light blue)",ideo:'dem',d:x=>hHS(x,['#4aa8e8','#ffd500'])});
+HF('UA','coss',{n:'Zaporozhian Host (Cossacks)',d:x=>{hRC(x,'#a3121f',0,0,60,40);GCROSS(x,'#f2c230',3);STAR(x,15,10,3,'#f2c230');DISC(x,45,10,3,'#f2c230')}});
+HF('LT','ssr',{n:'Lithuanian SSR',ideo:'com',d:x=>{hRC(x,'#c1272d',0,0,60,40);hRC(x,'#fff',0,30,60,2);hRC(x,'#00843d',0,32,60,8);HAMMER(x,10,8,4,'#f2c230')}});
+HF('LV','ssr',{n:'Latvian SSR',ideo:'com',d:x=>{hRC(x,'#c8102e',0,0,60,40);for(let j=0;j<4;j++)LINE(x,j%2?'#1e50a0':'#fff',2,Array.from({length:31},(_,i)=>[i*2,28+j*3+Math.sin(i*.9)*.8]));HAMMER(x,10,8,4,'#f2c230')}});
+HF('EE','ssr',{n:'Estonian SSR',ideo:'com',d:x=>{hRC(x,'#c8102e',0,0,60,40);hRC(x,'#1e50a0',0,28,60,8);for(let i=0;i<6;i++)LINE(x,'#fff',1.2,[[i*12,31],[i*12+6,33],[i*12+12,31]]);HAMMER(x,10,8,4,'#f2c230')}});
+HF('GE','dem18',{n:'Democratic Republic of Georgia (1918)',ideo:'dem',d:x=>{hRC(x,'#8b0c13',0,0,60,40);hRC(x,'#000',0,0,24,8);hRC(x,'#fff',0,8,24,6)}});
+HF('AZ','adr',{n:'Azerbaijan Democratic Republic (1918)',ideo:'dem',d:x=>{hRC(x,'#e00034',0,0,60,40);CRES(x,27,20,7,'#fff','#e00034');STAR(x,34,20,3,'#fff',8)}});
+HF('AM','fra',{n:'First Republic of Armenia (1918)',ideo:'dem',d:x=>hHS(x,['#d90012','#0033a0','#f2a800'])});
+// Middle East and Central Asia
+HF('AF','king',{n:'Kingdom of Afghanistan (1930)',nm:'Kingdom of Afghanistan',ideo:'mon',d:x=>{VS(x,['#000','#d32011','#007a36']);RING(x,30,20,6,'#fff',1.2);hRC(x,'#fff',28,17,4,6)}});
+HF('AF','dra',{n:'Democratic Republic of Afghanistan (1978)',ideo:'com',d:x=>{hRC(x,'#c8102e',0,0,60,40);DISC(x,10,10,5,'#f2c230');DISC(x,10,10,3.8,'#c8102e');STAR(x,10,6,1.6,'#f2c230')}});
+HF('AF','rep',{n:'Islamic Republic of Afghanistan (2004)',ideo:'rdem',d:x=>{VS(x,['#000','#d32011','#007a36']);RING(x,30,20,7,'#fff',1.2);hRC(x,'#fff',27,16,6,7)}});
+HF('IQ','king',{n:'Kingdom of Iraq (1924)',nm:'Kingdom of Iraq',ideo:'mon',d:x=>{hHS(x,['#000','#fff','#007a3d']);POLY(x,'#ce1126',[[0,0],[16,10],[16,30],[0,40]]);STAR(x,6,16,2.2,'#fff',7);STAR(x,6,24,2.2,'#fff',7)}});
+HF('LY','king',{n:'Kingdom of Libya (1951)',nm:'Kingdom of Libya',ideo:'mon',d:x=>{hHS(x,['#e70013','#000','#000','#239e46']);CRES(x,28,20,4.5,'#fff','#000');STAR(x,33,20,2,'#fff')}});
+HF('LY','jam',{n:'Libyan Arab Jamahiriya (1977)',ideo:'aut',d:x=>hRC(x,'#009a00',0,0,60,40)});
+HF('SY','fr',{n:'State of Syria (French mandate)',d:x=>{hHS(x,['#007a3d','#fff','#007a3d']);hRC(x,'#002395',0,0,6,13);hRC(x,'#fff',6,0,6,13);hRC(x,'#ed2939',12,0,6,13)}});
+HF('YE','north',{n:'Mutawakkilite Kingdom of Yemen',nm:'Kingdom of Yemen',ideo:'mon',d:x=>{hRC(x,'#c8102e',0,0,60,40);LINE(x,'#fff',2.4,[[14,26],[44,26]]);for(const a of [18,26,34,42,30])STAR(x,a,a===30?32:14,2.4,'#fff')}});
+HF('YE','south',{n:"People's Democratic Republic of Yemen",ideo:'com',d:x=>{hHS(x,['#ce1126','#fff','#000']);POLY(x,'#3aa0e8',[[0,0],[20,20],[0,40]]);STAR(x,6,20,3.4,'#ce1126')}});
+HF('MN','mpr',{n:"Mongolian People's Republic (1945)",ideo:'com',d:x=>{VS(x,['#c4272f','#015197','#c4272f']);STAR(x,10,9,2.6,'#f9cf02');DISC(x,10,16,2.6,'#f9cf02');hRC(x,'#f9cf02',8,20,4,12)}});
+// South and East Asia
+HF('BD','71',{n:'Bangladesh Liberation War flag (1971)',d:x=>{hRC(x,'#006a4e',0,0,60,40);DISC(x,27,20,11,'#f42a41');POLY(x,'#f2c230',[[24,13],[30,12],[31,17],[29,20],[31,26],[27,28],[25,24],[23,19]])}});
+HF('TH','siam',{n:'Kingdom of Siam (1855)',nm:'Siam',ideo:'mon',d:x=>{hRC(x,'#c8102e',0,0,60,40);x.fillStyle='#fff';x.beginPath();x.ellipse(29,20,10,6,0,0,7);x.fill();DISC(x,39,17,4,'#fff');hRC(x,'#fff',41,18,2,9);for(const a of [21,25,32,36])hRC(x,'#fff',a,23,2.4,7)}});
+HF('LA','king',{n:'Kingdom of Laos (1952)',nm:'Kingdom of Laos',ideo:'mon',d:x=>{hRC(x,'#ce1126',0,0,60,40);for(const a of [-7,0,7]){x.fillStyle='#fff';x.beginPath();x.ellipse(30+a,18,5,4,0,0,7);x.fill()}hRC(x,'#fff',18,20,24,6);hRC(x,'#fff',20,26,2,5);hRC(x,'#fff',38,26,2,5);hRC(x,'#fff',27,30,6,3)}});
+HF('VN','rvn',{n:'State/Republic of Vietnam (1949)',ideo:'dem',d:x=>{hRC(x,'#ffde00',0,0,60,40);for(const y of [14,19,24])hRC(x,'#da251d',0,y,60,2.4)}});
+HF('VN','nlf',{n:'National Liberation Front (1960)',ideo:'com',d:x=>{hHS(x,['#da251d','#0d5eaf']);STAR(x,30,20,8,'#ffde00')}});
+HF('KH','khrep',{n:'Khmer Republic (1970)',ideo:'aut',d:x=>{hRC(x,'#032ea1',0,0,60,40);hRC(x,'#e00025',0,0,26,18);POLY(x,'#fff',[[6,15],[9,8],[11,11],[13,4],[15,11],[17,8],[20,15]]);for(const [a,b] of [[50,6],[50,34],[10,34]])STAR(x,a,b,2.4,'#fff')}});
+HF('MM','sru',{n:'Socialist Republic of the Union of Burma (1974)',ideo:'ssoc',d:x=>{hRC(x,'#d52b1e',0,0,60,40);hRC(x,'#000080',0,0,26,20);RING(x,13,10,5,'#fff',1.4);STARRING(x,13,10,7.6,14,.9,'#fff')}});
+HF('JP','ezo',{n:'Republic of Ezo (1869)',d:x=>{hRC(x,'#1e3c8c',0,0,60,40);STAR(x,30,20,10,'#c8102e',5,.5);STAR(x,30,20,6,'#f2c230',5,.5)}});
+// Africa
+HF('ET','derg',{n:"People's Democratic Republic of Ethiopia (1987)",ideo:'com',d:x=>{hHS(x,['#078930','#fcdd09','#da121a']);DISC(x,30,20,6,'#fcdd09');RING(x,30,20,6,'#078930',1);STAR(x,30,16,2,'#da121a')}});
+HF('CG','prc',{n:"People's Republic of the Congo (1970)",ideo:'com',d:x=>{hRC(x,'#e00025',0,0,60,40);LINE(x,'#f2c230',1.6,[[6,14],[8,6],[14,4]]);HAMMER(x,10,8,4,'#f2c230');STAR(x,10,3,1.4,'#f2c230')}});
+HF('GH','64',{n:'Ghana (1964)',d:x=>{hHS(x,['#ce1126','#fff','#006b3f']);STAR(x,30,20,5,'#000')}});
+HF('TZ','tang',{n:'Tanganyika (1961)',d:x=>{hHS(x,['#1eb53a','#fcd116','#000','#000','#fcd116','#1eb53a'])}});
+HF('NG','biafra',{n:'Republic of Biafra (1967)',d:x=>{hHS(x,['#ce1126','#000','#008751']);for(let i=0;i<11;i++){const a=Math.PI+i*Math.PI/10;LINE(x,'#f2c230',1.2,[[30+5*Math.cos(a),21+5*Math.sin(a)],[30+9*Math.cos(a),21+9*Math.sin(a)]])}x.fillStyle='#f2c230';x.beginPath();x.arc(30,21,5,Math.PI,0);x.fill()}});
+// Americas
+HF('CA','qc',{n:'Quebec (Fleurdelise)',d:x=>{hRC(x,'#003da5',0,0,60,40);GCROSS(x,'#fff',6);for(const [a,b] of [[13,8.5],[47,8.5],[13,31.5],[47,31.5]])FLEUR(x,a,b,4,'#fff')}});
+HF('CU','m26',{n:'26th of July Movement',ideo:'com',d:x=>hHS(x,['#e00','#000'])});
+HF('VE','7',{n:'Venezuela (1954, seven stars)',d:x=>{hHS(x,['#ffcc00','#00247d','#cf142b']);x.save();for(let i=0;i<7;i++){const a=Math.PI*(1.15+i*.117);STAR(x,30+9*Math.cos(a),26+9*Math.sin(a),1.5,'#fff')}x.restore()}});
+HF('CL','pv',{n:'Patria Vieja (1812)',d:x=>hHS(x,['#0039a6','#fff','#ffd700'])});
+HF('PE','sm',{n:'Peru (San Martin, 1820)',d:x=>{x.fillStyle='#d91023';x.fillRect(0,0,60,40);POLY(x,'#fff',[[0,0],[30,20],[0,40]]);POLY(x,'#fff',[[60,0],[30,20],[60,40]]);DISC(x,30,20,6,'#fff');RING(x,30,20,6,'#2e7d32',1.4)}});
+HF('UY','art',{n:'Flag of Artigas',d:x=>{hHS(x,['#0038a8','#fff','#0038a8']);LINE(x,'#d52b1e',5,[[0,0],[60,40]])}});
+HF('HT','duv',{n:'Haiti (1964, black and red)',ideo:'aut',d:x=>VS(x,['#000','#d21034'])});
+// Oceania
+HF('AU','eureka',{n:'Eureka flag (1854)',d:x=>{hRC(x,'#1c3f94',0,0,60,40);GCROSS(x,'#fff',3);for(const [a,b] of [[30,8],[30,32],[16,20],[44,20],[30,20]])STAR(x,a,b,2.8,'#fff',8)}});
+HF('NZ','tribes',{n:'United Tribes of New Zealand (1834)',d:x=>{hRC(x,'#fff',0,0,60,40);GCROSS(x,'#c8102e',6);hRC(x,'#1c3f94',0,0,27,17);GCROSS(x,'#c8102e',2.4,13.5,8.5);hRC(x,'#fff',0,0,0,0);for(const [a,b] of [[6.5,4],[20.5,4],[6.5,13],[20.5,13]])STAR(x,a,b,2,'#fff',8)}});
+HF('NZ','fern',{n:'Silver fern flag (proposal)',d:x=>{hRC(x,'#000',0,0,60,40);LINE(x,'#fff',1.4,[[20,36],[40,4]]);for(let i=1;i<14;i++){const t=i/14,px=20+20*t,py=36-32*t,l=7*(1-t*.6);LINE(x,'#fff',1.2,[[px,py],[px+l*.9,py+l*.3]]);LINE(x,'#fff',1.2,[[px,py],[px-l*.4,py-l*.9]])}}});
+
 const histFlags=iso=>[...HFLAGS.values()].filter(h=>h.iso===iso);
 // a non-sensitive historical flag that fits a name (or failing that a government) for this nation
 function histFlagFor(n,nm,ideo){const l=histFlags(n.iso2).filter(h=>!h.s);return(nm&&l.find(h=>h.nm===nm))||(ideo&&l.find(h=>h.ideo===ideo&&!h.nm))||null}
