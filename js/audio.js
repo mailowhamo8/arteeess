@@ -13,7 +13,7 @@ function audioInit(){if(AU.ctx)return;try{const C=new (window.AudioContext||wind
 /* Recorded sound effects (sounds/*.mp3). Each key plays its sample; until it has loaded (or if it cannot load,
    e.g. when opened from file://) the procedural sound in sfx() is used instead. */
 const SAMPLES={built:'building_constructed',declared:'declared_against',enemywar:'enemy_declares_war',event:'event_pop_up',
-  faction:'faction_joined',alert:'news_event_alert',newspop:'news_pop_up',peace:'peace_treaty',war:'war_declaration',
+  faction:'faction_joined',alert:'news_event_alert',newspop:'news_pop_up',peace:'peace_deal',war:'war_declaration',
   justify:'war_justification',world:'world_news'};
 AU.buf={};AU.el2={};AU.last={};
 function loadSamples(){for(const [k,f] of Object.entries(SAMPLES)){const url='sounds/'+f+'.mp3';
