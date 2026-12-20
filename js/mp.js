@@ -201,7 +201,7 @@ function guestMsg(m){if(m.t==='snap'){
     // no nation yet (choosing on the start screen): just bring the world up to date
     if(m.nation<0){if(!G.started){guestSnap(m.s,-1);if($('#slist'))renderStartList()}return}
     const first=!G.started,sw=!first&&m.nation!==G.player,old=G.player;guestSnap(m.s,m.nation);if(sw)localSwitch(m.nation,old);if(first){if(typeof LB!=='undefined')LB.mode=null;ORIG.closeModal();startGame(m.nation);MP.me=m.nation;feed('Connected to the host. You lead your nation exactly as in single-player; the host runs the world.','good',null,8000)}guestRefresh()}
-  else if(m.t==='d'){if(G.started)guestDelta(m)}else if(m.t==='fx'){if(G.started)guestFx(m)}else if(typeof lobbyMsg==='function')lobbyMsg(m)}
+  else if(m.t==='d'){if(G.started)guestDelta(m)}else if(m.t==='fx'){if(G.started)guestFx(m)}else if(m.t==='chat')chatFromHost(m);else if(typeof lobbyMsg==='function')lobbyMsg(m)}
 function guestLeft(g){const n=nat(g),nm=MP.names.get(g)||'A player';(MP.left||(MP.left=new Set())).add(g);MP.peers.delete(g);HUI.delete(g);if(G.started&&G.hum.has(g)){G.hum.delete(g);MP.dirty=true;
   feed(`<b>${esc(nm)}</b> disconnected. The AI now runs ${n?flag(n,'sm')+' <b>'+esc(n.name)+'</b>':'their nation'}; they can rejoin with the room code and pick it again.`,'warn',null,10000)}
   for(const [id,a] of MP.asks)if(a.g===g)MP.asks.delete(id)}

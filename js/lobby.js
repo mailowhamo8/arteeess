@@ -38,6 +38,7 @@ function mpAddPlayer(peer,name,uid){mpBecomeHost();const pl={pid:++MP.pid,name:S
 function mpPlMsg(pl,m){
   if(m.t==='name'){pl.name=String(m.name||'').slice(0,24)||'Player';if(pl.nation>=0){MP.names.set(pl.nation,pl.name);MP.dirty=true}mpPickBroadcast();lobbyBroadcast();return mpRefresh()}
   if(m.t==='claim')return mpClaim(pl,+m.nation);
+  if(m.t==='chat')return chatFromGuest(pl,m);
   if(pl.nation>=0&&MP.peers.get(pl.nation)===pl.peer)hostMsg(pl.nation,m)}
 function mpPlGone(pl){MP.pl.delete(pl.pid);if(pl.nation>=0&&MP.peers.get(pl.nation)===pl.peer)guestLeft(pl.nation);
   else if(MP.begun)feed(`<b>${esc(pl.name)}</b> left.`,'warn',null,5000);mpPickBroadcast();lobbyBroadcast();mpRefresh()}

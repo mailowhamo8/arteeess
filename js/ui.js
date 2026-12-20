@@ -131,7 +131,7 @@ function nationHTML(o){const p=G.player,Pn=nat(p),me=o.id===p;const ch=[];const 
   if(!me){if(atWar(p,o.id))chip('<span class="r">At war with us</span>');if(Pn.allies.has(o.id))chip('<span class="g">Ally</span>');if(o.faction>=0&&o.faction===Pn.faction)chip('Faction member');if(o.overlord===p)chip('Our puppet');if(Pn.overlord===o.id)chip('Our overlord');if(Pn.sanc.has(o.id))chip('Sanctioned');if(o.sanc.has(p))chip('Sanctions us')}
   if(o.faction>=0)chip(esc(G.factions[o.faction].name));if(o.atWar)chip('In a war');if(o.rebel)chip('Rebel movement');
   const j=Pn.just[o.id],tj=o.just[p];
-  let h=`<div class="ph">${flag(o,'big')}<div><h2>${esc(o.name)}</h2><div class="sub">${IDEO[o.ideo].n} · ${esc(o.cont)}</div></div><button class="x" data-act="closeleft">X</button></div><div class="pb"><div>${ch.join('')}</div>
+  let h=`<div class="ph">${flag(o,'big')}<div><h2>${esc(o.name)}</h2><div class="sub">Leader: <b>${esc(leaderName(o.id))}</b> · ${IDEO[o.ideo].n} · ${esc(o.cont)}</div></div><button class="x" data-act="closeleft">X</button></div><div class="pb"><div>${ch.join('')}</div>
   <div class="grid3" style="margin-top:8px">${kv('Stability',Math.round(o.stability)+'%')}${kv('Population',fmt(o.pop))}${kv('Provinces',o.provN||0)}
   ${kv('Strength',`${fmt(o.str)} <span class="mut">#${(o.rank??0)+1}</span>`)}${kv('Income','$'+fmt(o.income))}${kv('Army',fmt(o.deployed))}
   ${me?'':kv('Opinion of us',`<span class="${op(o.id,p)>=0?'g':'r'}">${Math.round(op(o.id,p))}</span>`)+kv('Our opinion',Math.round(op(p,o.id)))+(nat(p).nbrs.has(o.id)?kv('Tension',`<span class="${tension(p,o.id)>65?'r':tension(p,o.id)>35?'y':''}">${Math.round(tension(p,o.id))}</span>`):'')+kv('Cities',o.cl.length)}</div>`;
