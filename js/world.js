@@ -80,7 +80,7 @@ function makeNation(o){
     capital:-1,origCap:-1,alive:true,overlord:-1,allies:new Set(),faction:-1,sanc:new Set(),just:{},rp:0,mods:[],nukes:0,str:0,divs:0,nbrs:new Set(),border:new Map(),cl:[],
     ai:{agg:.2,caution:.5},rebel:!!o.rebel,host:o.host??-1,lastElection:0,lab:null,atWar:false,econ:0,econBase:Math.pow(Math.max(o.gdp||5,5),0.7)+150,sancPen:0,oilShort:false,oilUse:0,fert:false,
     lastWarEnd:-9999,puppetSince:0,cd:{},gifts:{},threat:-1,spent:0,spentLast:0,stabF:[]};
-  for(const k of IK)n.support[k]=k===n.ideo?55:rr(3,15);
+  for(const k of IK)n.support[k]=k===n.ideo?55:kin(k,n.ideo)?rr(6,14):rr(2,8);
   G.nations.push(n);if(G.op)growOp(G.nations.length);return n;
 }
 const B0=()=>Object.fromEntries(Object.keys(BLD).map(k=>[k,0]));
@@ -141,14 +141,14 @@ function setupNation(n){
     if(sp)for(const [t,b] of [['dd',econ/40000],['cru',econ/90000],['bb',econ/130000],['sub',econ/60000],['cv',econ/110000]]){const k=Math.round(b*UNITS[t].B);if(k>=1)spawnUnit(n.id,t,k,sp[0]+rr(-.5,.5),sp[1]+rr(-.5,.5),{sea:true})}}
   const men=G.units.filter(u=>u.owner===n.id).reduce((s,u)=>s+unitMen(u),0);
   n.manpower=Math.max(0,n.mpCap-men)*.5;
-  n.stability=({dem:65,mon:70})[n.ideo]??55;n.stability+=rr(-8,8);
-  n.ai.agg=({dem:.08,com:.3,aut:.5,mon:.2,the:.35})[n.ideo]*rr(.4,1.5);n.ai.caution=rr(.4,1);
+  n.stability=isMon(n.ideo)?70:isDem(n.ideo)?65:55;n.stability+=rr(-8,8);
+  n.ai.agg=IDEO[n.ideo].agg*rr(.4,1.5);n.ai.caution=rr(.4,1);
 }
 function initOpinions(){
   const N=G.nations.length,cap=G.cap;G.op=new Float32Array(cap*cap);G.ob=new Float32Array(cap*cap);
   const iso=new Map(G.nations.filter(n=>n.iso2).map(n=>[n.iso2,n.id]));
   const add=(a,b,v)=>{if(a==null||b==null||a===b)return;G.ob[a*cap+b]+=v;G.ob[b*cap+a]+=v};
-  for(let a=0;a<N;a++)for(let b=0;b<N;b++){if(a===b)continue;const A=nat(a),B=nat(b);G.ob[a*cap+b]=(A.ideo===B.ideo?15:0)+((A.ideo==='dem')!==(B.ideo==='dem')?-8:0)+(A.cont===B.cont?4:0)+rr(-8,8)}
+  for(let a=0;a<N;a++)for(let b=0;b<N;b++){if(a===b)continue;const A=nat(a),B=nat(b);G.ob[a*cap+b]=(A.ideo===B.ideo?15:kin(A.ideo,B.ideo)?8:0)+(isDem(A.ideo)!==isDem(B.ideo)?-8:0)+(A.cont===B.cont?4:0)+rr(-8,8)}
   for(const [list,v] of BLOCS){const ids=list.split(' ').map(i=>iso.get(i)).filter(x=>x!=null);for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)add(ids[i],ids[j],v)}
   for(const r of RIVALS.split(' ')){const [a,b,v]=r.split('-');add(iso.get(a),iso.get(b),-v)}
   for(let i=0;i<G.ob.length;i++){G.ob[i]=clamp(G.ob[i],-100,100);G.op[i]=G.ob[i]}
@@ -171,13 +171,13 @@ function recolourClashes(){let k=0;for(const n of G.nations){if(!n.alive||!n.key
     const lord=n.overlord>=0?n.overlord:null,near=[...nearNations(cs,n.id),...(lord!=null?[lord,...G.nations.filter(m=>m.alive&&m.overlord===lord&&m.id!==n.id).map(m=>m.id)]:[])].map(nat).filter(m=>m&&m.alive&&m.hsl);
     if(near.some(m=>colDist(n.hsl,m.hsl)<90)){setNationHsl(n,distinctHsl(cs,lord,n.id));k++}}
   if(k&&typeof FGEN!=='undefined')FGEN.clear();return k}
-function seedOp(a,b){const A=nat(a),B=nat(b);if(A.overlord===b)return 40;if(B.overlord===a)return 30;if(A.allies.has(b))return 40;return A.ideo===B.ideo?10:0}
+function seedOp(a,b){const A=nat(a),B=nat(b);if(A.overlord===b)return 40;if(B.overlord===a)return 30;if(A.allies.has(b))return 40;return A.ideo===B.ideo?10:kin(A.ideo,B.ideo)?5:0}
 function growOp(need){const old=G.cap;if(need<=old&&G.op.length>=old*old)return;const cap=need+90,o2=new Float32Array(cap*cap),b2=new Float32Array(cap*cap);
   for(let a=0;a<old;a++)for(let b=0;b<old;b++){const i=a*old+b,v=G.op[i],w=G.ob[i];o2[a*cap+b]=v===v?v:0;b2[a*cap+b]=w===w?w:0}
   G.op=o2;G.ob=b2;G.cap=cap;
   for(const n of G.nations){if(n.id<old)continue;for(const m of G.nations){if(m===n)continue;
     const v=seedOp(n.id,m.id),w=seedOp(m.id,n.id);o2[n.id*cap+m.id]=b2[n.id*cap+m.id]=v;o2[m.id*cap+n.id]=b2[m.id*cap+n.id]=w}}}
-function registerNation(n){const cap=G.cap;for(const m of G.nations){if(m===n)continue;const v=(m.ideo===n.ideo?10:0)+rr(-5,5);G.ob[m.id*cap+n.id]=G.op[m.id*cap+n.id]=v;G.ob[n.id*cap+m.id]=G.op[n.id*cap+m.id]=v}}
+function registerNation(n){const cap=G.cap;for(const m of G.nations){if(m===n)continue;const v=(m.ideo===n.ideo?10:kin(m.ideo,n.ideo)?5:0)+rr(-5,5);G.ob[m.id*cap+n.id]=G.op[m.id*cap+n.id]=v;G.ob[n.id*cap+m.id]=G.op[n.id*cap+m.id]=v}}
 // Neighbours, border provinces (n.border: nation -> Set of the main city id of each of our border provinces) and map labels
 function recomputeBorders(){
   G.bordersDirty=false;G.cbp=null;G.ebd=false;

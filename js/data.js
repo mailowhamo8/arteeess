@@ -70,17 +70,34 @@ const BLD={
  silo:{n:'Missile Silo',cost:400,res:{steel:20,electronics:10},days:90,max:1,d:'Allows nuclear missiles'}};
 
 // c = map colour in the Ideology map mode
+// Governments. The five base ideologies, then the in-between ones (like Rise of Nations): fam lists the base ideologies
+// a government is related to (related governments get along, see kin), base picks names, flags and faction names,
+// agg is how warlike the AI is under it, dem/mon mark democratic and royal systems.
 const IDEO={
- dem:{n:'Democracy',c:'#4f8fff',inc:1.1,mp:.9,stab:8,just:1.5,we:1.3,atk:1,up:1,bld:1},
- com:{n:'Communism',c:'#e03b3b',inc:.95,mp:1.4,stab:0,just:1,we:.9,atk:1,up:1,bld:.8},
- aut:{n:'Authoritarian',c:'#9c7a3c',inc:1,mp:1.25,stab:-3,just:.6,we:.8,atk:1.1,up:.9,bld:1},
- mon:{n:'Monarchy',c:'#b48be0',inc:1,mp:1,stab:10,just:1,we:1,atk:1,up:1,bld:1},
- the:{n:'Theocracy',c:'#3fae6a',inc:.9,mp:1.2,stab:6,just:.9,we:.7,atk:1.05,up:1,bld:1}};
+ dem:{n:'Democracy',c:'#4f8fff',inc:1.1,mp:.9,stab:8,just:1.5,we:1.3,atk:1,up:1,bld:1,agg:.08,dem:1},
+ com:{n:'Communism',c:'#e03b3b',inc:.95,mp:1.4,stab:0,just:1,we:.9,atk:1,up:1,bld:.8,agg:.3},
+ aut:{n:'Authoritarian',c:'#9c7a3c',inc:1,mp:1.25,stab:-3,just:.6,we:.8,atk:1.1,up:.9,bld:1,agg:.5},
+ mon:{n:'Monarchy',c:'#b48be0',inc:1,mp:1,stab:10,just:1,we:1,atk:1,up:1,bld:1,agg:.2,mon:1},
+ the:{n:'Theocracy',c:'#3fae6a',inc:.9,mp:1.2,stab:6,just:.9,we:.7,atk:1.05,up:1,bld:1,agg:.35},
+ soc:{n:'Socialism',c:'#e8789a',inc:1.02,mp:1.15,stab:4,just:1.25,we:1.1,atk:1,up:1,bld:.9,agg:.14,dem:1,fam:['dem','com'],base:'com'},
+ lib:{n:'Liberalism',c:'#f2c94c',inc:1.18,mp:.8,stab:4,just:1.6,we:1.4,atk:1,up:1,bld:1.05,agg:.06,dem:1,fam:['dem'],base:'dem'},
+ cmon:{n:'Constitutional Monarchy',c:'#86a6ec',inc:1.06,mp:.95,stab:10,just:1.3,we:1.15,atk:1,up:1,bld:1,agg:.12,dem:1,mon:1,fam:['dem','mon'],base:'mon'},
+ nat:{n:'Nationalism',c:'#5d8a96',inc:1.04,mp:1.12,stab:2,just:.95,we:1.05,atk:1.05,up:1,bld:1,agg:.35,fam:['dem','aut'],base:'aut'},
+ amon:{n:'Absolute Monarchy',c:'#7d4fb0',inc:1,mp:1.15,stab:6,just:.8,we:.9,atk:1.05,up:.95,bld:1,agg:.3,mon:1,fam:['mon','aut'],base:'mon'},
+ rdem:{n:'Religious Democracy',c:'#9fd68f',inc:1,mp:1.05,stab:7,just:1.2,we:1.05,atk:1,up:1,bld:1,agg:.15,dem:1,fam:['dem','the'],base:'the'},
+ ssoc:{n:'State Socialism',c:'#a8323e',inc:.97,mp:1.35,stab:-1,just:.8,we:.85,atk:1.05,up:.95,bld:.85,agg:.4,fam:['com','aut'],base:'com'}};
+for(const k in IDEO){IDEO[k].fam??=[k];IDEO[k].base??=k}
+// related governments: the same, or sharing a base ideology (Socialism is kin to both Democracy and Communism)
+const kin=(a,b)=>a===b||IDEO[a].fam.some(x=>IDEO[b].fam.includes(x));
+const isDem=k=>!!IDEO[k]?.dem,isMon=k=>!!IDEO[k]?.mon;
+// support is shared across all governments, so thresholds made for five ideologies are scaled down
+const SUPK=.6;
 const IK=Object.keys(IDEO);
 const TAX=[{n:'Low Taxes',inc:.8,stab:6},{n:'Normal Taxes',inc:1,stab:0},{n:'High Taxes',inc:1.2,stab:-8},{n:'Extreme Taxes',inc:1.4,stab:-18}];
 const CONS=[{n:'Volunteer Army',r:.012,stab:4,inc:1},{n:'Limited Conscription',r:.025,stab:0,inc:1},{n:'Wide Conscription',r:.05,stab:-6,inc:.95},{n:'Total Call-up',r:.1,stab:-15,inc:.85}];
 
-const START_IDEO={};Object.entries({com:'CN VN LA CU KP',the:'IR AF VA',mon:'SA AE QA KW OM BH BN SZ JO MA',aut:'RU BY TM TJ ER VE NI MM SD AZ UZ'}).forEach(([k,v])=>v.split(' ').forEach(i=>START_IDEO[i]=k));
+const START_IDEO={};Object.entries({com:'CN VN LA CU KP',the:'IR AF VA',mon:'MA JO',amon:'SA AE QA KW OM BH BN SZ',aut:'RU BY TM TJ ER MM SD AZ UZ KH',
+  ssoc:'VE NI',soc:'BO NP LK',lib:'CH IE EE AR UY',cmon:'GB ES NL BE SE NO DK JP TH MY BT LU LI MC TO LS AD',nat:'TR HU RS GE SG',rdem:'PK LB MR'}).forEach(([k,v])=>v.split(' ').forEach(i=>START_IDEO[i]=k));
 // [members, opinion bonus between each pair]
 const BLOCS=[['US CA GB FR DE IT ES PT NL BE LU DK NO IS PL CZ SK HU RO BG GR TR HR SI AL ME MK EE LV LT FI SE',30],['FR DE IT ES PT NL BE LU DK PL CZ SK HU RO BG GR HR SI EE LV LT FI SE AT IE CY MT',20],['RU BY KZ KG TJ AM',25],['CN RU IR KP BY',25],['US JP KR AU NZ TW PH',25],['SA AE QA KW OM BH',25],['VE CU NI BO',20],['US GB CA AU NZ',20]];
 // A-B-penalty

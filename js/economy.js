@@ -76,6 +76,6 @@ function weeklyOpinions(){const N=G.nations.length,cap=G.cap;for(let a=0;a<N;a++
   for(const f of G.factions)if(f.alive)for(const x of f.members)for(const y of f.members)if(x!==y)addOp(x,y,1);
   for(const d of G.deals){addOp(d.from,d.to,1);addOp(d.to,d.from,1)}}
 function monthly(){politicsTick();for(const n of G.nations){if(!n.alive)continue;n.spentLast=n.spent;n.spent=0;const s=n.support;
-  if(n.ideo==='dem'&&G.day-n.lastElection>=1461){n.lastElection=G.day;s.dem+=rr(-8,6);const win=IK.slice().sort((a,b)=>s[b]-s[a])[0];
-    if(win!=='dem'&&s[win]>40)changeIdeo(n,win);else if(isHuman(n.id)){pushP(n.id);try{feed('Elections held. The democratic government won again.','good')}finally{popP()}}}
+  if(isDem(n.ideo)&&G.day-n.lastElection>=1461){n.lastElection=G.day;s[n.ideo]+=rr(-8,6)*SUPK;const win=IK.slice().sort((a,b)=>s[b]-s[a])[0];
+    if(win!==n.ideo&&s[win]>40*SUPK)changeIdeo(n,win);else if(isHuman(n.id)){pushP(n.id);try{feed('Elections held. The democratic government won again.','good')}finally{popP()}}}
   for(const k of IK)if(isHuman(n.id)&&k!==n.ideo&&s[k]>50&&n.stability<35&&rnd()<.3){pushP(n.id);try{changeIdeo(n,k);n.stability=30;const txt=`Revolution in ${flag(n,'sm')} ${esc(n.name)}.`;if(n.id===G.player)feed(txt,'war');else news(txt,[n.id],'war');break}finally{popP()}}}}

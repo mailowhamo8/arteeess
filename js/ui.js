@@ -147,7 +147,7 @@ function nationHTML(o){const p=G.player,Pn=nat(p),me=o.id===p;const ch=[];const 
   else if(o.overlord>=0)h+=`<div class="mut" style="margin:4px 0">Puppet of ${fb(nat(o.overlord),true)} · loyalty ${Math.round(loyalty(o.id))} · tribute ${TRIB[o.trib||'norm'][1]}${o.integ?' · <span class="r">being annexed</span>':''}</div>`;
   if(me)h+=`<div class="sec">Overview</div><div class="btns">${[['econ','Economy'],['mil','Military'],['pol','Politics'],['wars','Wars']].map(([t,l])=>`<button data-act="tab" data-t="${t}">${l}</button>`).join('')}</div>`;
   else if(o.alive&&!Pn.rebel)h+=`<div class="sec">Diplomacy</div><div class="btns">${diploButtons(o)}</div>`;
-  h+=`<div class="sec">Ideology support</div>`+IK.map(k=>`<div style="font-size:11px;margin-bottom:4px">${IDEO[k].n} ${Math.round(o.support[k])}%${bar(o.support[k])}</div>`).join('');
+  h+=`<div class="sec">Ideology support</div>`+IK.slice().sort((a,b)=>o.support[b]-o.support[a]).slice(0,6).map(k=>`<div style="font-size:11px;margin-bottom:4px">${IDEO[k].n} ${Math.round(o.support[k])}%${bar(o.support[k])}</div>`).join('');
   return h+'</div>'}
 
 /* Puppet management card (nation panel of one of our puppets) */

@@ -7,7 +7,7 @@ function coalitionStr(t,vs){const T=nat(t);let s=T.str;for(const n of G.nations)
 /* ---- Alliances ---- */
 function aiAcceptAlliance(b,a){const B=nat(b);if(B.overlord>=0||B.rebel||B.allies.size>=6)return false;
   const threatBonus=B.threat>=0&&B.threat!==a&&op(a,B.threat)<-10?20:0;
-  return op(b,a)+(nat(a).ideo===B.ideo?10:-5)+(sharedEnemy(a,b)?25:0)+threatBonus-(nat(a).atWar?15:0)+(nat(a).str>B.str?8:0)>45}
+  return op(b,a)+(nat(a).ideo===B.ideo?10:kin(nat(a).ideo,B.ideo)?4:-5)+(sharedEnemy(a,b)?25:0)+threatBonus-(nat(a).atWar?15:0)+(nat(a).str>B.str?8:0)>45}
 function proposeAlliance(a,b){const A=nat(a),B=nat(b);if(friendly(a,b)||atWar(a,b))return;
   const ok=()=>{A.allies.add(b);B.allies.add(a);addOp(a,b,10,5);addOp(b,a,10,5);news(`${flag(A,'sm')} ${esc(A.name)} and ${flag(B,'sm')} ${esc(B.name)} formed an alliance.`,[a,b],'good',5000)};
   if(isHuman(b)){pushP(b);try{if(!canAskPlayer(a,'ally'))return;ask(`${flag(A,'sm')} <b>${esc(A.name)}</b> offers an alliance.`,ok);return}finally{popP()}}
@@ -16,8 +16,8 @@ function proposeAlliance(a,b){const A=nat(a),B=nat(b);if(friendly(a,b)||atWar(a,
 function breakAlliance(a,b){nat(a).allies.delete(b);nat(b).allies.delete(a);addOp(b,a,-25,-5);news(`${esc(nat(a).name)} broke its alliance with ${esc(nat(b).name)}.`,[a,b],'warn',5000)}
 
 /* ---- Factions ---- */
-const FNAMES={dem:['Democratic Alliance','Free Nations Pact','Atlantic Accord'],com:['Red Pact','Socialist Bloc','Workers\' Union'],aut:['Axis of Order','Iron Pact','Eastern Coalition'],mon:['Crown League','Royal Concord'],the:['Holy Union','Covenant League']};
-function createFaction(a,name){const A=nat(a);if(A.faction>=0||A.overlord>=0)return;if(a===G.player&&G.factions.some(f=>f.alive&&f.name===(name||'').trim()))return feed('That name is taken.','warn',null,2500);let nm=(name||'').trim()||pick(FNAMES[A.ideo]);if(G.factions.some(f=>f.alive&&f.name===nm))nm+=' '+(G.factions.length+1);
+const FNAMES={soc:['Progressive Alliance','Social Front'],lib:['Liberal Accord','Free Trade Pact'],cmon:['Concert of Crowns','Realm League'],nat:['National Front','Sovereign Pact'],amon:['Council of Thrones','Sovereign Crowns'],rdem:['Faith and Freedom Pact','Covenant of Nations'],ssoc:['Revolutionary Front',"People's Bloc"],dem:['Democratic Alliance','Free Nations Pact','Atlantic Accord'],com:['Red Pact','Socialist Bloc','Workers\' Union'],aut:['Axis of Order','Iron Pact','Eastern Coalition'],mon:['Crown League','Royal Concord'],the:['Holy Union','Covenant League']};
+function createFaction(a,name){const A=nat(a);if(A.faction>=0||A.overlord>=0)return;if(a===G.player&&G.factions.some(f=>f.alive&&f.name===(name||'').trim()))return feed('That name is taken.','warn',null,2500);let nm=(name||'').trim()||pick(FNAMES[A.ideo]||FNAMES[IDEO[A.ideo].base]);if(G.factions.some(f=>f.alive&&f.name===nm))nm+=' '+(G.factions.length+1);
   const f={id:G.factions.length,name:nm,leader:a,members:[a],alive:true,closed:false,born:G.day};G.factions.push(f);A.faction=f.id;
   news(`${flag(A,'sm')} <b>${esc(A.name)}</b> founded the faction <b>${esc(nm)}</b>.`,[a],'good');toP(a,()=>sfx('faction'));for(const x of [...A.allies])inviteFaction(f.id,x)}
 function inviteFaction(fid,b){const f=G.factions[fid],B=nat(b);if(!f||!f.alive||B.faction>=0||B.overlord>=0||!B.alive||B.rebel)return;
@@ -49,7 +49,7 @@ function kickFromFaction(f,b,why){const B=nat(b);if(B.faction!==f.id||b===f.lead
   if(f.members.length<2)disbandFaction(f,'too few members were left')}
 // How keen is a faction's leader to let b in (score > 0 = yes)
 function facAcceptScore(f,b){const L=nat(f.leader),B=nat(b);if(f.members.some(m=>atWar(m,b)))return -99;
-  return op(f.leader,b)-25+(L.ideo===B.ideo?12:0)+Math.min(20,B.str/Math.max(1,L.str)*40)-(B.atWar?10:0)-f.members.length*3-(f.members.length>=20?40:0)}
+  return op(f.leader,b)-25+(L.ideo===B.ideo?12:kin(L.ideo,B.ideo)?6:0)+Math.min(20,B.str/Math.max(1,L.str)*40)-(B.atWar?10:0)-f.members.length*3-(f.members.length>=20?40:0)}
 const FJOIN_CD=90;
 // Ask to join a faction. Player-led factions ask the player (unless join requests are switched off).
 function requestJoinFaction(b,fid){const f=G.factions[fid],B=nat(b);
@@ -75,7 +75,7 @@ function factionTick(){for(const f of G.factions){if(!f.alive)continue;
   if(!f.alive)continue;
   // friction (weekly): members of another ideology, crowded factions and a leader dragging everyone into wars wear down loyalty
   const L=nat(f.leader),crowd=Math.max(0,f.members.length-8)*.35;
-  for(const m of f.members){if(m===f.leader)continue;const M=nat(m);let dlt=-crowd-(M.ideo!==L.ideo?2.2:0)-(L.atWar&&!M.atWar?1.2:0)-(M.str>L.str*.6?1.5:0);addOp(m,f.leader,dlt-1)}
+  for(const m of f.members){if(m===f.leader)continue;const M=nat(m);let dlt=-crowd-(M.ideo===L.ideo?0:kin(M.ideo,L.ideo)?1:2.2)-(L.atWar&&!M.atWar?1.2:0)-(M.str>L.str*.6?1.5:0);addOp(m,f.leader,dlt-1)}
   // occasional disputes (border spats, trade rows, insults) between the leader and one member
   if(f.members.length>2&&rnd()<.06){const m=pick(f.members.filter(x=>x!==f.leader));addOp(m,f.leader,-45);addOp(f.leader,m,-30);
     news(`A dispute broke out inside <b>${esc(f.name)}</b> between ${esc(L.name)} and ${esc(nat(m).name)}.`,[m,f.leader],'warn',5000)}
@@ -96,7 +96,7 @@ function setOverlord(T,a){for(const x of T.allies)nat(x).allies.delete(T.id);T.a
 function subjugationWill(b,a){const B=nat(b);if(B.atWar||B.faction>=0||B.rebel||B.overlord>=0)return false;
   const size=B.cl.length;if(B.rank<25||size>=10||B.pop>2e7)return false;
   const ratio=coalitionStr(a,b)/Math.max(1,coalitionStr(b,a));
-  let need=10+size*2;if(B.stability>60)need*=1.4;if(B.allies.size)need*=2;if(nat(a).ideo!==B.ideo)need*=1.3;
+  let need=10+size*2;if(B.stability>60)need*=1.4;if(B.allies.size)need*=2;if(!kin(nat(a).ideo,B.ideo))need*=1.3;
   return ratio>need&&op(b,a)>40}
 function requestSubjugation(a,b){const A=nat(a),B=nat(b);
   const left=cdLeft(A,'subj:'+b,SUBJ_COOLDOWN);if(left){if(isHuman(a)){pushP(a);try{feed(`${esc(B.name)} will not listen to another demand like this for ${left} days.`,'warn');}finally{popP()}}return}
@@ -156,7 +156,7 @@ function toggleSanction(a,b,follow){const A=nat(a);if(A.sanc.has(b)){A.sanc.dele
    on its own relations with both sides (and its trade with the target); the player is asked. Joiners do not pass it on. */
 function sanctionJoinOdds(m,a,b){const M=nat(m),B=nat(b);if(M.allies.has(b)||(M.faction>=0&&M.faction===B.faction)||M.overlord===b||B.overlord===m)return 0;
   const trade=G.deals.filter(d=>(d.from===m&&d.to===b)||(d.from===b&&d.to===m)).length;
-  return clamp(.35+(op(m,a)-op(m,b))/160+(M.faction>=0&&M.faction===nat(a).faction?.15:0)+(M.overlord===a?.5:0)-trade*.12-(M.ideo===B.ideo?.1:0),0,.95)}
+  return clamp(.35+(op(m,a)-op(m,b))/160+(M.faction>=0&&M.faction===nat(a).faction?.15:0)+(M.overlord===a?.5:0)-trade*.12-(kin(M.ideo,B.ideo)?.1:0),0,.95)}
 function spreadSanction(a,b){const A=nat(a),B=nat(b),joined=[],refused=[];
   for(const M of G.nations){if(!M.alive||M.id===a||M.id===b||M.sanc.has(b))continue;
     if(!(A.allies.has(M.id)||(A.faction>=0&&M.faction===A.faction)||M.overlord===a))continue;
@@ -184,8 +184,8 @@ function moveCapital(n,c){if(c.owner!==n.id||c.core!==n.id||n.capital===c.id)ret
 function launchNuke(n,c){if(n.nukes<1||!atWar(n.id,c.owner))return;n.nukes--;c.pop*=.6;c.upop*=.6;c.econ*=.5;for(const k in c.b)c.b[k]=0;
   for(const u of G.units)if(!u.dead&&(u.x-c.x)**2+(u.y-c.y)**2<(1.2*S)**2){u.n*=.15;if(u.n<UNITS[u.t].B*.02)killUnit(u)}pruneUnits();const t=nat(c.owner);t.stability-=15;t.warEx+=15;n.stability-=8;
   for(const m of G.nations)if(m.alive&&m.id!==n.id)addOp(m.id,n.id,-40,-10);feed(`${flag(n,'sm')} <b>${esc(n.name)}</b> launched a nuclear strike on <b>${esc(c.name)}</b>.`,'war',null,15000);sfx('nuke');G.flash={x:c.x,y:c.y,t:performance.now()};G.mapDirty=true}
-function changeIdeo(n,k){const old=n.ideo;if(old===k)return;n.ideo0??=old;n.ideo=k;restyleForIdeo(n,k);n.support[k]=Math.max(n.support[k],55);
-  for(const m of G.nations){if(!m.alive||m===n)continue;if(m.ideo===k){addOp(m.id,n.id,10,10);addOp(n.id,m.id,10,10)}else if(m.ideo===old){addOp(m.id,n.id,-10,-10);addOp(n.id,m.id,-10,-10)}}
+function changeIdeo(n,k){const old=n.ideo;if(old===k)return;n.ideo0??=old;n.ideo=k;restyleForIdeo(n,k);n.support[k]=Math.max(n.support[k]||0,55*SUPK);
+  for(const m of G.nations){if(!m.alive||m===n)continue;if(kin(m.ideo,k)){addOp(m.id,n.id,10,10);addOp(n.id,m.id,10,10)}else if(kin(m.ideo,old)){addOp(m.id,n.id,-10,-10);addOp(n.id,m.id,-10,-10)}}
   if(n.faction>=0&&op(n.id,G.factions[n.faction].leader)<0)leaveFaction(n.id);
   news(`${flag(n,'sm')} <b>${esc(n.name)}</b> is now a <b>${IDEO[k].n}</b>.`,[n.id],'warn',6000);G.mapDirty=true}
 function uprising(n){if(G.nations.length>=G.cap)return;const capP=(G.cities[n.capital]||{}).prov;

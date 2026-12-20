@@ -44,8 +44,8 @@ function tensionTick(){if(!G.tenSeeded)seedTension();
     if(A.overlord===b||B.overlord===A.id||(A.faction>=0&&A.faction===B.faction)){addTension(A.id,b,-2);continue}
     const t=tension(A.id,b);let d=-.22-t*.008;
     d+=Math.min(1.2,((lost.get(A.id*G.cap+b)||0)+(lost.get(b*G.cap+A.id)||0))*.12);            // land the other side holds
-    if(A.ideo!==B.ideo)d+=A.ideo==='dem'||B.ideo==='dem'?.18:.1;                                   // rival systems
-    for(const [X,Y] of [[A,B],[B,A]])if(X.ideo!=='dem'&&X.ai.agg>.3&&X.str>1.8*Y.str&&X.overlord<0)d+=X.ai.agg*.35; // an ambitious regime eyeing a weaker neighbour
+    if(!kin(A.ideo,B.ideo))d+=isDem(A.ideo)!==isDem(B.ideo)?.18:.1;                                   // rival systems
+    for(const [X,Y] of [[A,B],[B,A]])if(!isDem(X.ideo)&&X.ai.agg>.3&&X.str>1.8*Y.str&&X.overlord<0)d+=X.ai.agg*.35; // an ambitious regime eyeing a weaker neighbour
     d+=(fragility(A)+fragility(B))*.1;                                                            // unstable regions are tense regions
     const r=A.str/Math.max(1,B.str);if(r>4||r<.25)d+=.08;                                         // a menacing giant next door
     if(A.faction>=0&&B.faction>=0)d+=.18;                                                         // opposing blocs

@@ -67,7 +67,7 @@ const FLAG_OPTS=[{p:'off'},{p:'off',e:'star',at:'k'},{p:'off',e:'crown'},{p:'off
 const flagOpts=n=>FLAG_OPTS.filter(v=>v.p!=='off'||n.iso2);
 // the restyle a new government gives itself
 const CRES_ISO=new Set('TR DZ TN LY MR PK MY AZ UZ TM KM MV EG SA IR IQ SY AF YE OM AE QA KW BH JO SD SO NE ML'.split(' '));
-function ideoFlag(n,k){if(k===n.ideo0)return null;
+function ideoFlag(n,k){if(k===n.ideo0)return null;const kk=k;k=IDEO[k].base;if(kk==='lib'||kk==='soc')return rnd()<.5?null:{p:'h3'};
   if(k==='com')return rnd()<.6?{p:'field',e:'star',at:'k',red:1}:{p:n.iso2?'off':'h3',e:'star',at:'k'};
   if(k==='mon')return{p:n.iso2?'off':'border',e:'crown'};
   if(k==='the')return{p:n.iso2?'off':'v3',e:CRES_ISO.has(n.iso2)?'cres':'cross'};
@@ -79,7 +79,10 @@ const NAME_FORMS={dem:['{b}','Republic of {b}','Federal Republic of {b}','Common
   com:["People's Republic of {b}",'Socialist Republic of {b}','Democratic Republic of {b}','{b} Socialist Union'],
   aut:['State of {b}','National Republic of {b}','{b} State','Union of {b}'],
   mon:['Kingdom of {b}','Empire of {b}','Grand Duchy of {b}','Principality of {b}'],
-  the:['Holy State of {b}','Theocratic Republic of {b}','Sacred Realm of {b}']};
+  the:['Holy State of {b}','Theocratic Republic of {b}','Sacred Realm of {b}'],
+  soc:['{b}','Social Republic of {b}','Socialist Federation of {b}'],lib:['{b}','Free State of {b}','Commonwealth of {b}'],
+  cmon:['Kingdom of {b}','United Kingdom of {b}','Grand Duchy of {b}','Principality of {b}'],nat:['{b}','National Republic of {b}','{b} State'],
+  amon:['Kingdom of {b}','Sultanate of {b}','Emirate of {b}'],rdem:['{b}','Republic of {b}'],ssoc:["People's Republic of {b}",'Revolutionary Republic of {b}','Socialist State of {b}']};
 // [name, fitting government (or ''), iso2 codes whose capital (or puppet) we need]
 const HIST={RU:[['Russian Empire','mon'],['Tsardom of Russia','mon'],['Soviet Union','com'],['Russian Federation','']],DE:[['German Empire','mon'],['Kingdom of Prussia','mon'],['Holy Roman Empire','mon',['AT','CZ']],['Federal Republic of Germany','dem'],['German Democratic Republic','com']],
   GB:[['British Empire','mon'],['Great Britain',''],['United Kingdom of Great Britain and Ireland','',['IE']]],FR:[['French Republic','dem'],['French Empire','mon'],['Kingdom of France','mon']],
@@ -110,12 +113,12 @@ function setFlag(n,v){n.flagV=v&&v.p?v:null;BADGE&&BADGE.clear();G.mapDirty=true
 
 /* ---- AI: restyle on a change of government, and occasionally take a historical name it has earned ---- */
 function restyleForIdeo(n,k){n.ideo0??=n.ideo;n.base??=n.name;if(isHuman(n.id)){pushP(n.id);try{feed(`New government: you can change our flag and name in the Politics tab.`,'good',null,5000);return}finally{popP()}}
-  {const hf=histFlagFor(n,null,k);if(hf&&rnd()<.5)setFlag(n,{p:'hist',h:hf.k});else if(rnd()<.8)setFlag(n,ideoFlag(n,k))}
+  {const hf=histFlagFor(n,null,k)||(isMon(k)&&k!=='mon'?histFlagFor(n,null,'mon'):null);if(hf&&rnd()<.5)setFlag(n,{p:'hist',h:hf.k});else if(rnd()<.8)setFlag(n,ideoFlag(n,k))}
   if(rnd()<.75){const h=(HIST[n.iso2]||[]).filter(([nm,ide,req])=>ide===k&&!(req||[]).some(i=>!holdsNation(n,i)));
     const nm=h.length&&rnd()<.6?h[0][0]:k===n.ideo0?n.base:NAME_FORMS[k][rnd()<.7?0:Math.floor(rnd()*NAME_FORMS[k].length)].replace('{b}',baseName(n));renameNation(n,nm);
     const hf=histFlagFor(n,nm,null);if(hf&&hf.nm===nm)setFlag(n,{p:'hist',h:hf.k});else if(k===n.ideo0&&n.flagV?.p==='hist')setFlag(n,null)}}
-function aiIdentityTick(n){if(rnd()>.04)return;const h=(HIST[n.iso2]||[]).filter(([nm,ide,req])=>req&&nm!==n.name&&(!ide||ide===n.ideo)&&!req.some(i=>!holdsNation(n,i)));
-  if(h.length){renameNation(n,h[0][0]);const hf=histFlagFor(n,h[0][0],null);if(hf&&hf.nm===h[0][0])setFlag(n,{p:'hist',h:hf.k});else if(rnd()<.5)setFlag(n,{p:n.iso2?'off':'h3',e:n.ideo==='mon'?'crown':'ring'})}}
+function aiIdentityTick(n){if(rnd()>.04)return;const h=(HIST[n.iso2]||[]).filter(([nm,ide,req])=>req&&nm!==n.name&&(!ide||ide===n.ideo||IDEO[n.ideo].fam.includes(ide))&&!req.some(i=>!holdsNation(n,i)));
+  if(h.length){renameNation(n,h[0][0]);const hf=histFlagFor(n,h[0][0],null);if(hf&&hf.nm===h[0][0])setFlag(n,{p:'hist',h:hf.k});else if(rnd()<.5)setFlag(n,{p:n.iso2?'off':'h3',e:isMon(n.ideo)?'crown':'ring'})}}
 
 /* ---- player UI ---- */
 function identityHTML(){const P=nat(G.player);return`<div class="sec">Flag and name</div><div class="card" style="display:flex;align-items:center;gap:10px">${flag(P,'big')}<div class="t" style="flex:1"><b>${esc(P.name)}</b><small>${P.base&&P.base!==P.name?'Originally '+esc(P.base):'Our original name'}</small></div>${btn('Flag…','','flagdlg',0)}${btn('Name…','','namedlg',0)}</div>`}

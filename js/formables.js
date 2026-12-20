@@ -206,7 +206,7 @@ const isoNat=iso=>G.nations.find(m=>m.iso2===iso);
 // Requirements for nation n: every required nation (other than n) that exists in this world
 function formReq(n,F){return F.need.filter(i=>i!==n.iso2&&isoNat(i)).map(i=>({iso:i,n:isoNat(i),ok:holdsNation(n,i)}))}
 function canFormAt(n,F){return!!n.iso2&&F.who.includes(n.iso2)&&n.formed!==F.id&&!(G.formed||{})[F.id]&&n.overlord<0}
-function formStatus(n,F){const req=formReq(n,F),miss=req.filter(r=>!r.ok),ideo=!F.ideo||n.ideo===F.ideo;return{req,miss,ideo,ok:!miss.length&&ideo&&!n.atWar}}
+function formStatus(n,F){const req=formReq(n,F),miss=req.filter(r=>!r.ok),ideo=!F.ideo||IDEO[n.ideo].fam.includes(F.ideo);return{req,miss,ideo,ok:!miss.length&&ideo&&!n.atWar}}
 function formablesFor(n){return FORMABLES.filter(F=>canFormAt(n,F))}
 
 function formNation(n,F){const st=formStatus(n,F);if(!canFormAt(n,F)||!st.ok)return false;(G.formed=G.formed||{})[F.id]=n.id;n.formed=F.id;

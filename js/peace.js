@@ -77,7 +77,7 @@ const PS_FORM={dem:n=>'Republic of '+n,aut:n=>'Protectorate of '+n,fas:n=>'Reich
 function makePuppetState(ids,lord,from,indep,ideo){const L=nat(lord),F=nat(from),cs=ids.map(id=>G.cities[id]),pc=new Map();for(const c of cs)pc.set(c.prov,(pc.get(c.prov)||0)+c.upop);
   const mainP=G.provs[[...pc].sort((a,b)=>b[1]-a[1])[0][0]],cap=cs.slice().sort((a,b)=>b.upop-a.upop)[0];
   const cl=s=>s.replace(/\s*\(.*?\)/g,'').replace(/\s+(city|City|Province|Region|Oblast|Voivodeship)$/,'').trim();
-  const gi=ideo&&IDEO[ideo]?ideo:L.ideo,fm=PS_FORM[gi]||PS_FORM.aut;let nm=fm(cl(mainP.name.length<20?mainP.name:cap.name));if(G.nations.some(n=>n.alive&&n.name===nm))nm=fm(cl(cap.name));
+  const gi=ideo&&IDEO[ideo]?ideo:L.ideo,fm=PS_FORM[gi]||PS_FORM[IDEO[gi].base]||PS_FORM.aut;let nm=fm(cl(mainP.name.length<20?mainP.name:cap.name));if(G.nations.some(n=>n.alive&&n.name===nm))nm=fm(cl(cap.name));
   const r=makeNation({key:'P'+G.nextId++,name:nm,cont:F.cont,pop:cs.reduce((s,c)=>s+c.pop,0),gdp:1,ideo:gi,hsl:distinctHsl(cs,indep?null:lord,-2)});
   registerNation(r);r.carvedFrom=from;
   for(const c of cs){c.owner=r.id;c.core=r.id;c.occ=null;c.cp=null;c.queue=[]}

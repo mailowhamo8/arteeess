@@ -138,7 +138,7 @@ function releaseNation(holder,t,puppet,ideo,only){const H=nat(holder),T=nat(t);l
   if(!back){const cap=G.cities[T.capital];if(cap)spawnUnit(t,'inf',Math.max(5000,Math.round(cs.length*1500/2500)*2500),cap.x,cap.y)}
   addOp(t,holder,back?25:40,back?8:15);addOp(holder,t,15,5);for(const m of G.nations)if(m.alive&&m.id!==holder&&m.id!==t)addOp(m.id,holder,3);
   if(puppet&&!back)setOverlord(T,holder);
-  if(!back&&ideo&&IDEO[ideo]&&T.ideo!==ideo){T.ideo0??=T.ideo;T.base??=T.name;T.ideo=ideo;T.support[ideo]=Math.max(T.support[ideo]||0,60);setFlag(T,ideoFlag(T,ideo));if(rnd()<.6)renameNation(T,NAME_FORMS[ideo][0].replace('{b}',baseName(T)),true)}
+  if(!back&&ideo&&IDEO[ideo]&&T.ideo!==ideo){T.ideo0??=T.ideo;T.base??=T.name;T.ideo=ideo;T.support[ideo]=Math.max(T.support[ideo]||0,60*SUPK);setFlag(T,ideoFlag(T,ideo));if(rnd()<.6)renameNation(T,NAME_FORMS[ideo][0].replace('{b}',baseName(T)),true)}
   if(isHuman(holder))H.stability=Math.min(100,H.stability+2);rebuildWarSet();G.mapDirty=true;G.bordersDirty=true;
   const txt=`${ico('flag')} ${flag(H,'sm')} <b>${esc(H.name)}</b> ${back?'returned':'released'} ${cs.length} cit${cs.length>1?'ies':'y'} ${back?'to':'as'} ${flag(T,'sm')} <b>${esc(T.name)}</b>${!back?(puppet?' (a puppet state)':' (independent)')+' · '+IDEO[T.ideo].n:''}.`;
   if((isHuman(holder)||isHuman(t)))forP([holder,t],()=>{feed(txt,'good',null,7000)});else news(txt,[holder,t],'good',5000);return true}
@@ -156,7 +156,7 @@ function holdInfo(i,ids){const capP=G.cities[nat(i).capital]?.prov,main=new Set(
 // weekly, per AI nation at peace
 function releaseTick(n){if(n.atWar||n.rebel||n.overlord>=0||rnd()>.2||G.day-(n.relT??-999)<90)return;
   for(const [t,ids] of releasables(n.id)){const T=nat(t),h=holdInfo(n.id,ids);if(T.rebel)continue;
-    const dem=n.ideo==='dem',agg=n.ai.agg,unstable=n.stability<35,far=h.off>.6&&h.dist>12,attached=h.off<.4;
+    const dem=isDem(n.ideo),agg=n.ai.agg,unstable=n.stability<35,far=h.off>.6&&h.dist>12,attached=h.off<.4;
     // land joined to our own is valuable and defensible: nations keep it unless their character says otherwise
     // (a peaceful democracy may free a conquered people; a collapsing regime may have to let go); everyone else keeps it
     const idealist=dem&&agg<.06,held=G.day-(n.lastWarEnd??-9999);
@@ -179,7 +179,7 @@ function releaseTick(n){if(n.atWar||n.rebel||n.overlord>=0||rnd()>.2||G.day-(n.r
       releaseNation(n.id,t,pup,T.alive?null:aiReleaseIdeo(n,T.ideo,pup));return}}}
 // the government a nation installs in land it releases: puppets always copy it; free states often keep their own old system,
 // though ideological regimes like to spread theirs
-function aiReleaseIdeo(n,old,puppet){if(puppet||!old)return n.ideo;const push={dem:.55,com:.7,the:.6,aut:.4,mon:.3}[n.ideo]??.4;return rnd()<push?n.ideo:old}
+function aiReleaseIdeo(n,old,puppet){if(puppet||!old)return n.ideo;const push={dem:.55,com:.7,the:.6,aut:.4,mon:.3}[IDEO[n.ideo].base]??.4;return rnd()<push?n.ideo:old}
 
 /* ---- player UI ---- */
 // RL: the release being set up in the dialog. t: original nation (-1: a brand-new nation), ids: cities, puppet, ideo

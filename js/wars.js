@@ -1,9 +1,9 @@
 'use strict';
 /* ================= WARS =================
    Justification, declaring war, war score, peace deals, capitulation, elimination. */
-function justNeed(a,b,type){const A=nat(a),B=nat(b),cc=G.cities.filter(c=>c.owner===b).length;let d=cc<=1?20:cc<=3?45:75;d*=IDEO[A.ideo].just;if(type==='subjugation')d*=1.2;if(type==='partition')d*=1.15;if(type==='regime')d*=.7;if(A.ideo==='dem'&&B.ideo==='dem')d*=1.5;if(op(a,b)<-50)d*=.8;return Math.round(d)}
+function justNeed(a,b,type){const A=nat(a),B=nat(b),cc=G.cities.filter(c=>c.owner===b).length;let d=cc<=1?20:cc<=3?45:75;d*=IDEO[A.ideo].just;if(type==='subjugation')d*=1.2;if(type==='partition')d*=1.15;if(type==='regime')d*=.7;if(isDem(A.ideo)&&isDem(B.ideo))d*=1.5;if(op(a,b)<-50)d*=.8;return Math.round(d)}
 function startJustify(a,b,type){const A=nat(a);if(friendly(a,b)||atWar(a,b)||A.just[b]||A.overlord>=0)return false;A.just[b]={type,p:0,need:justNeed(a,b,type),ready:false,done:0};notifyJust(A,nat(b),type);return true}
-function notifyJust(A,B,type){const rg=type==='regime';addOp(B.id,A.id,-30,-8);for(const m of G.nations)if(m.alive&&m.id!==A.id&&m.id!==B.id&&op(m.id,B.id)>30&&!(rg&&m.ideo===A.ideo))addOp(m.id,A.id,rg?-3:-6);
+function notifyJust(A,B,type){const rg=type==='regime';addOp(B.id,A.id,-30,-8);for(const m of G.nations)if(m.alive&&m.id!==A.id&&m.id!==B.id&&op(m.id,B.id)>30&&!(rg&&kin(m.ideo,A.ideo)))addOp(m.id,A.id,rg?-3:-6);
   const txt=`${flag(A,'sm')} <b>${esc(A.name)}</b> is justifying a war against ${flag(B,'sm')} <b>${esc(B.name)}</b> (goal: <b>${goalName(type)}</b>).`;
   if(isHuman(B.id)){pushP(B.id);try{feed(txt,'war')}finally{popP()}}else news(txt,[A.id,B.id],'warn',6000)}
 function declareWar(a,b,goal){
@@ -20,8 +20,8 @@ function declareWar(a,b,goal){
     else if(isHuman(i)&&A.allies.has(i)&&op(a,i)>0)askPlayer.push([i,'att',`Your ally ${esc(A.name)} declared war on ${esc(B.name)} and asks us to join the attack.`]);
     else if(A.faction>=0&&n.faction===A.faction&&op(i,b)<-10){if(isHuman(i))askPlayer.push([i,'att',`Your faction member ${esc(A.name)} attacked ${esc(B.name)}. Join the attack?`]);else if(rnd()<.5)w.att.push(i)}}
   // regime change costs less at home and abroad (nothing is annexed); nations sharing our ideology do not mind it
-  const rg=goal==='regime';A.stability-=(A.ideo==='dem'?8:3)*(rg?.5:1);B.stability+=4;addOp(b,a,-50,-15);
-  for(const m of G.nations)if(m.alive&&m.id!==a&&m.id!==b&&!(rg&&m.ideo===A.ideo))addOp(m.id,a,(B.ideo==='dem'&&m.ideo==='dem'?-15:-5)*(rg?.5:1));
+  const rg=goal==='regime';A.stability-=(isDem(A.ideo)?8:3)*(rg?.5:1);B.stability+=4;addOp(b,a,-50,-15);
+  for(const m of G.nations)if(m.alive&&m.id!==a&&m.id!==b&&!(rg&&kin(m.ideo,A.ideo)))addOp(m.id,a,(isDem(B.ideo)&&isDem(m.ideo)?-15:-5)*(rg?.5:1));
   rebuildWarSet();
   const txt=`${flag(A,'sm')} <b>${esc(A.name)}</b> declared war on ${flag(B,'sm')} <b>${esc(B.name)}</b> (${goal}).${w.att.length+w.def.length>2?` ${w.att.length+w.def.length} nations involved.`:''}`;
   // each human in the war gets the alert; everyone else gets it as world news
@@ -145,7 +145,7 @@ const GOALN={conquest:'conquest',subjugation:'take control',liberation:'liberati
 const goalName=g=>GOALN[g]||g;
 function regimeChange(l,by){const L=nat(l),B=nat(by);if(!L?.alive||!B?.alive||L.rebel)return;const old=L.ideo;
   if(L.overlord>=0&&L.overlord!==by)L.overlord=-1;leaveFaction(l);
-  if(old!==B.ideo){changeIdeo(L,B.ideo);L.support[B.ideo]=Math.max(L.support[B.ideo]||0,45);if(L.support[old]!=null)L.support[old]*=.7}
+  if(old!==B.ideo){changeIdeo(L,B.ideo);L.support[B.ideo]=Math.max(L.support[B.ideo]||0,45*SUPK);if(L.support[old]!=null)L.support[old]*=.7}
   L.stability=Math.min(L.stability,45);L.allies.add(by);B.allies.add(l);
   const k1=l*G.cap+by,k2=by*G.cap+l;G.op[k1]=Math.max(G.op[k1],55);G.ob[k1]=Math.max(G.ob[k1],45);G.op[k2]=Math.max(G.op[k2],50);G.ob[k2]=Math.max(G.ob[k2],40);
   L.regimeBy=by;L.regimeDay=G.day;

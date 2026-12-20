@@ -28,6 +28,10 @@ up to date unless the owner asks.
 - Peace deals: only the nation war was declared on can be made to give up land, plus other enemy-side members whose
   land was occupied or whose troops were fought in that war. Each member whose land is in a deal must agree to its share
   (a forced peace is imposed). AI-to-AI deals never take the player's land without asking, except by forced peace.
+- Governments (js/data.js IDEO): five base ideologies plus in-between ones (Socialism, Liberalism, Constitutional
+  Monarchy, Nationalism, Absolute Monarchy, Religious Democracy, State Socialism). fam = related base ideologies; use
+  kin(a,b) for "same side" checks, isDem/isMon for democratic/royal systems, IDEO[k].base for per-ideology tables.
+  Support is shared across all of them, so fixed thresholds are scaled by SUPK.
 - Regime change war goal: no land is taken; the winner installs its ideology and the loser becomes its ally (money,
   resources, reparations and disarmament allowed). Cheaper justification and smaller opinion/stability costs.
 - Formable nations (js/formables.js; historical empires, unions and alternate-history/proposed states, e.g. a US with

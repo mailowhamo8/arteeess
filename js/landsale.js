@@ -61,7 +61,7 @@ function landEval(b,ids,s){const B=nat(b),Sn=nat(s),cs=ids.map(id=>G.cities[id])
   const cm=clamp(.85+agg*.6,.85,1.35);if(Math.abs(cm-1)>.04){why.push([cm>1?'Land-hungry: wants more land':'Careful about new land',worth*(cm-1)]);worth*=cm}
   if(o>25){const v=worth*Math.min(.2,o/400);why.push(['Good relations with us',v]);worth+=v}else if(o<-10){const v=worth*Math.max(-.3,o/150);why.push(['Does not trust us',v]);worth+=v}
   // burden: governing a foreign people
-  const fpop=cs.filter(c=>origOf(c)!==b&&c.core!==b).reduce((t,c)=>t+c.upop,0);let cost=fpop*.0002*(B.stability<35?1.8:1)*(B.ideo==='dem'?1.2:1);
+  const fpop=cs.filter(c=>origOf(c)!==b&&c.core!==b).reduce((t,c)=>t+c.upop,0);let cost=fpop*.0002*(B.stability<35?1.8:1)*(isDem(B.ideo)?1.2:1);
   if(cost>0)why.push([`Ruling ${fmt(fpop)} people who are not theirs${B.stability<35?' while unstable':''}`,-cost]);
   const net=worth-cost,max=Math.max(0,Math.floor(Math.min(net,B.money*.7)));
   return{worth,cost,net,max,no,why}}

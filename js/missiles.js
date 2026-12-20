@@ -109,7 +109,7 @@ function nearestMissile(o,x,y){let best=null,bd=1e18;for(const m of G.msl){if(m.
 function aiNukes(n){if(n.nukes<1||!n.atWar||G.day-(n.nkT??-999)<14)return;
   const mine=new Set(),en=new Set();for(const w of G.wars){const s=sideOf(w,n.id);if(!s)continue;for(const i of w[s])mine.add(i);for(const i of w[OS(s)])en.add(i)}
   const enemies=[...en].map(nat).filter(e=>e&&e.alive);if(!enemies.length)return;
-  const left=cityLeft(n.id),dem=n.ideo==='dem',cap=G.cities[n.origCap],capLost=cap&&cap.owner!==n.id;let tgt=null,mode;
+  const left=cityLeft(n.id),dem=isDem(n.ideo),cap=G.cities[n.origCap],capLost=cap&&cap.owner!==n.id;let tgt=null,mode;
   const rev=enemies.find(e=>[...mine].some(i=>{const b=nat(i).nukedBy;return b&&b[e.id]!=null&&G.day-b[e.id]<60}));
   if(rev&&rnd()<(dem?.45:.6)){tgt=rev;mode='value'}
   else{const desperate=dem?left<.35:(left<.5+n.ai.agg*.2||(capLost&&left<.7));if(!desperate)return;

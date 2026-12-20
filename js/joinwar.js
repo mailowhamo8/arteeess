@@ -17,7 +17,7 @@ function warInterest(n,w,side){const os=OS(side),foe=leaderOf(w,os),mate=leaderO
   const bond=(M.allies.has(n.id)?.25:0)+(M.faction>=0&&M.faction===n.faction?.2:0);
   // nobody goes to war against a country it has no quarrel with, unless bound by an alliance
   let s=hate-like+op(n.id,mate)/260+bond;if(hate<.15&&!bond)s-=.4;
-  if(n.ideo===nat(mate).ideo)s+=.08;if(n.ideo===nat(foe).ideo)s-=.1;
+  if(kin(n.ideo,nat(mate).ideo))s+=.08;if(kin(n.ideo,nat(foe).ideo))s-=.1;
   if([...n.nbrs].some(t=>w[os].includes(t)))s+=.08;               // a neighbour to gain land from (or to fear)
   const sc=warScore(w,side),mine=w[side].reduce((a,x)=>a+nat(x).str,0),theirs=w[os].reduce((a,x)=>a+nat(x).str,0);
   s+=sc*.3+(mine+n.str>theirs*1.2?.1:-.2);                        // bandwagon: nobody likes joining a losing side
@@ -27,7 +27,7 @@ function warInterest(n,w,side){const os=OS(side),foe=leaderOf(w,os),mate=leaderO
 /* ---- the player asks to join a side ---- */
 function joinChance(w,side){const L=nat(leaderOf(w,side)),me=nat(G.player),os=OS(side);
   const b=joinBlock(w,G.player,side);if(b)return{p:0,why:b};
-  let p=.1+op(L.id,G.player)/140+(L.allies.has(G.player)?.35:0)+(L.faction>=0&&L.faction===me.faction?.3:0)+(L.ideo===me.ideo?.07:0);
+  let p=.1+op(L.id,G.player)/140+(L.allies.has(G.player)?.35:0)+(L.faction>=0&&L.faction===me.faction?.3:0)+(kin(L.ideo,me.ideo)?.07:0);
   // help is more welcome the worse the war is going for them and the stronger we are next to the enemy
   const sc=warScore(w,side),theirs=w[os].reduce((a,x)=>a+nat(x).str,0);p+=Math.max(0,-sc)*.5+Math.min(.25,me.str/Math.max(1,theirs)*.15);
   if(tension(L.id,G.player)>50)p-=.25;if(me.str>L.str*3&&op(L.id,G.player)<20)p-=.15;     // wary of a powerful partner it does not trust

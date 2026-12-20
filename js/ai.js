@@ -53,7 +53,7 @@ function aiEconomy(n){if(!n.cl.length)return;
     if(cap&&cap.owner===n.id&&!cap.b.base&&n.econ>1500)o.push(['base',cap,2.2]);
     if(n.econ>4000&&!own.some(c=>c.b.port)){const pc=core.filter(c=>c.coast).sort((a,b)=>b.econ-a.econ)[0];if(pc)o.push(['port',pc,1.4])}
     for(const [t,set] of n.border)if(atWar(n.id,t)||op(n.id,t)<-40||t===n.threat){const c=G.cities[[...set][0]];if(c.owner===n.id&&c.b.fort<2)o.push(['fort',c,n.atWar?2.4:1.2]);break}
-    if((n.ideo!=='dem'||n.rank<12)&&n.econ>40000&&cap&&!own.some(c=>c.b.silo)&&rnd()<.05)o.push(['silo',cap,3]);
+    if((!isDem(n.ideo)||n.rank<12)&&n.econ>40000&&cap&&!own.some(c=>c.b.silo)&&rnd()<.05)o.push(['silo',cap,3]);
     o.forEach(x=>x[2]*=rr(.7,1.3));o.sort((a,b)=>b[2]-a[2]);let done=false;for(const [t,c] of o)if(c&&!canBuild(n,c,t)){startBuild(n,c,t);done=true;break}if(!done)break}
   // a deterrent stockpile sized to the nation's standing, topped up faster in wartime
   const silo=own.find(c=>c.b.silo);if(silo){const goal=n.rank<6?6:n.rank<15?4:2,q=own.reduce((s,c)=>s+c.queue.filter(x=>x.k==='nuke').length,0);if(n.nukes+q<goal&&rnd()<(n.atWar?.3:.05))recruit(n,silo,'nuke')}}
@@ -82,14 +82,14 @@ function aiDiplo(n){if(n.rebel)return;const id=n.id,NS=G.nations,sample=[];
 
   // Relationships drift slowly: like-minded friends grow closer, ideological rivals drift apart
   if(rnd()<.3){const m=pick(sample.concat(nb));if(m){const o=op(id,m.id);
-    if(o>15&&(m.ideo===n.ideo||sharedEnemy(id,m.id))){addOp(id,m.id,2,.5);addOp(m.id,id,2,.5)}
-    else if(o<-35&&m.ideo!==n.ideo){addOp(id,m.id,-2,-.5);addOp(m.id,id,-2,-.5)}}}
+    if(o>15&&(kin(m.ideo,n.ideo)||sharedEnemy(id,m.id))){addOp(id,m.id,2,.5);addOp(m.id,id,2,.5)}
+    else if(o<-35&&!kin(m.ideo,n.ideo)){addOp(id,m.id,-2,-.5);addOp(m.id,id,-2,-.5)}}}
 
   // Alliances: drop sour ones, seek new ones (much more eagerly when threatened)
   for(const x of n.allies)if(op(id,x)<-15&&rnd()<.15){breakAlliance(id,x);break}
   if(n.allies.size<(threat?6:4)&&rnd()<(threat?.35:.1)){let best=-1,bv=threat?25:45;
     for(const m of [...sample,...nb]){if(m.overlord>=0||friendly(id,m.id)||atWar(id,m.id)||(threat&&m.id===threat.id))continue;
-      const v=(op(id,m.id)+op(m.id,id))/2+(m.ideo===n.ideo?8:0)+(sharedEnemy(id,m.id)?20:0)+(threat&&op(m.id,threat.id)<-10?20:0);if(v>bv){bv=v;best=m.id}}
+      const v=(op(id,m.id)+op(m.id,id))/2+(m.ideo===n.ideo?8:kin(m.ideo,n.ideo)?4:0)+(sharedEnemy(id,m.id)?20:0)+(threat&&op(m.id,threat.id)<-10?20:0);if(v>bv){bv=v;best=m.id}}
     if(best>=0)proposeAlliance(id,best)}
 
   // Factions are founded rarely by major powers
@@ -105,7 +105,7 @@ function aiDiplo(n){if(n.rebel)return;const id=n.id,NS=G.nations,sample=[];
     else if(rnd()<.01){const alt=G.factions.find(g=>g.alive&&g.id!==f.id&&!g.closed&&op(id,g.leader)>op(id,f.leader)+40);if(alt){leaveFaction(id);requestJoinFaction(id,alt.id)}}}
   // nations outside any faction sometimes ask to join one they like (including the player's)
   else if(n.overlord<0&&rnd()<.06){let best=null,bv=20;for(const f of G.factions){if(!f.alive||f.closed)continue;const L=nat(f.leader);
-      const v=op(id,f.leader)+(L.ideo===n.ideo?10:0)+(n.atWar&&!f.members.some(m=>atWar(m,id))?15:0)+Math.min(25,L.str/Math.max(1,n.str)*5);if(v>bv){bv=v;best=f}}
+      const v=op(id,f.leader)+(L.ideo===n.ideo?10:kin(L.ideo,n.ideo)?5:0)+(n.atWar&&!f.members.some(m=>atWar(m,id))?15:0)+Math.min(25,L.str/Math.max(1,n.str)*5);if(v>bv){bv=v;best=f}}
     if(best)requestJoinFaction(id,best.id)}
 
   // Sanctions only against real enemies
@@ -133,11 +133,11 @@ function aiConsiderWar(n){
   let best=null,bs=0,bt='conquest',bten=0;
   for(const t of n.nbrs){const T=nat(t);if(!T.alive||T.rebel||friendly(n.id,t)||atWar(n.id,t))continue;
     // a real grudge (bad opinion) or a long-building crisis (tension); the hotter the crisis, the smaller the edge needed
-    const o=op(n.id,t),ten=tension(n.id,t),dem=n.ideo==='dem',ratio=n.str/Math.max(1,coalitionStr(t,n.id));
+    const o=op(n.id,t),ten=tension(n.id,t),dem=isDem(n.ideo),ratio=n.str/Math.max(1,coalitionStr(t,n.id));
     // democracies need deep hostility or a severe crisis; others act on a grudge, a hot crisis, or a crisis with a much weaker neighbour
     if(dem?(o>-50&&ten<80):(o>-30&&ten<55&&!(ten>=42&&ratio>5)&&!(n.ai.agg>.35&&ten>=28&&ratio>3.5)))continue;
     const need=dem?2:ten>=80?1.35:ten>=60?1.6:2;if(ratio<need)continue;
-    const sc=ratio*(Math.max(-o,ten)/100)*(T.ideo!==n.ideo?1.3:1);if(sc>bs){bs=sc;best=t;bten=ten;bt=T.ideo!==n.ideo&&n.ideo!=='mon'&&rnd()<(n.ideo==='dem'?.55:n.ideo==='com'||n.ideo==='the'?.35:.2)?'regime':ratio>8&&rnd()<.5?'subjugation':ratio>3&&G.cities.filter(c=>c.owner===t).length>30&&rnd()<.35?'partition':'conquest'}}
+    const sc=ratio*(Math.max(-o,ten)/100)*(!kin(T.ideo,n.ideo)?1.3:1);if(sc>bs){bs=sc;best=t;bten=ten;bt=T.ideo!==n.ideo&&!isMon(n.ideo)&&rnd()<(isDem(n.ideo)?.55:['com','the','ssoc'].includes(n.ideo)?.35:.2)?'regime':ratio>8&&rnd()<.5?'subjugation':ratio>3&&G.cities.filter(c=>c.owner===t).length>30&&rnd()<.35?'partition':'conquest'}}
   // the roll: aggressive regimes act sooner, and a hotter crisis makes war likelier
   if(best!=null&&rnd()<n.ai.agg*G.aggMul*.085*(1+bten/30))startJustify(n.id,best,bt)}
 

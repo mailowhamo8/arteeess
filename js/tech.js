@@ -79,7 +79,7 @@ function dailyTech(){
 
 // AI: keep a project running when it can afford it; aggressive regimes lean military
 function aiResearch(n){if(n.rsch||n.net<0)return;const W={eco:1.2,ind:1,mil:.6+(n.ai?n.ai.agg*2:0)+(n.atWar?.6:0),soc:.8};
-  const open=TECH.filter(T=>!hasTech(n,T.id)&&T.req.every(r=>hasTech(n,r))&&(T.id!=='nukes'||((n.ideo!=='dem'||n.rank<12)&&n.econ>40000))&&n.money>techCost(n,T)*2.5);
+  const open=TECH.filter(T=>!hasTech(n,T.id)&&T.req.every(r=>hasTech(n,r))&&(T.id!=='nukes'||((!isDem(n.ideo)||n.rank<12)&&n.econ>40000))&&n.money>techCost(n,T)*2.5);
   if(!open.length)return;let best=null,bs=-1;for(const T of open){const s=(T.id==='nukes'?3:W[T.br])*rr(.6,1.4)/T.tier;if(s>bs){bs=s;best=T}}startTech(n,best)}
 
 /* ---- player UI: the Research tab ---- */
