@@ -96,8 +96,8 @@ const IK=Object.keys(IDEO);
 const TAX=[{n:'Low Taxes',inc:.8,stab:6},{n:'Normal Taxes',inc:1,stab:0},{n:'High Taxes',inc:1.2,stab:-8},{n:'Extreme Taxes',inc:1.4,stab:-18}];
 const CONS=[{n:'Volunteer Army',r:.012,stab:4,inc:1},{n:'Limited Conscription',r:.025,stab:0,inc:1},{n:'Wide Conscription',r:.05,stab:-6,inc:.95},{n:'Total Call-up',r:.1,stab:-15,inc:.85}];
 
-const START_IDEO={};Object.entries({com:'CN VN LA CU KP',the:'IR AF VA',mon:'MA JO',amon:'SA AE QA KW OM BH BN SZ',aut:'RU BY TM TJ ER MM SD AZ UZ KH',
-  ssoc:'VE NI',soc:'BO NP LK',lib:'CH IE EE AR UY',cmon:'GB ES NL BE SE NO DK JP TH MY BT LU LI MC TO LS AD',nat:'TR HU RS GE SG',rdem:'PK LB MR'}).forEach(([k,v])=>v.split(' ').forEach(i=>START_IDEO[i]=k));
+const START_IDEO={};Object.entries({com:'CU KP',the:'IR AF VA',mon:'MA JO',amon:'SA AE QA KW OM BH BN SZ',aut:'RU BY TM TJ ER MM SD AZ UZ KH',
+  ssoc:'CN VN LA VE NI',soc:'BO NP LK',lib:'CH IE EE AR UY',cmon:'GB ES NL BE SE NO DK JP TH MY BT LU LI MC TO LS AD',nat:'TR HU RS GE SG',rdem:'PK LB MR'}).forEach(([k,v])=>v.split(' ').forEach(i=>START_IDEO[i]=k));
 // [members, opinion bonus between each pair]
 const BLOCS=[['US CA GB FR DE IT ES PT NL BE LU DK NO IS PL CZ SK HU RO BG GR TR HR SI AL ME MK EE LV LT FI SE',30],['FR DE IT ES PT NL BE LU DK PL CZ SK HU RO BG GR HR SI EE LV LT FI SE AT IE CY MT',20],['RU BY KZ KG TJ AM',25],['CN RU IR KP BY',25],['US JP KR AU NZ TW PH',25],['SA AE QA KW OM BH',25],['VE CU NI BO',20],['US GB CA AU NZ',20]];
 // A-B-penalty
