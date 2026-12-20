@@ -87,7 +87,7 @@ function renderGuestLobby(){const I=LB.info,con=MP.host&&MP.host.open;
 async function guestAnswer(){if(LB.busy)return;LB.busy=true;LB.err='';renderLobby();
   try{const p=await netAnswer(LB.offer);LB.answer=p.code;MP.host=p;
     p.onopen=()=>{MP.role='guest';p.send({t:'name',name:LB.name||'Player'});LB.status='';if(LB.mode)renderLobby()};
-    p.onmsg=guestMsg;p.onclose=()=>{if(G.started&&MP.role==='guest')hostLost();else if(LB.mode==='guest'){MP.role=null;MP.host=null;LB.answer='';LB.info=null;LB.err=!p.wasOpen?'Could not connect to the host. Ask them for a new invite (each one works once).':'The connection to the host closed.';renderLobby()}}}
+    p.onmsg=guestMsg;p.onclose=()=>{if(G.started&&MP.role==='guest')hostLost();else if(LB.mode==='guest'){MP.role=null;MP.host=null;LB.answer='';LB.info=null;LB.err=LB.err||(!p.wasOpen?'Could not connect to the host. Ask them for a new invite (each one works once).':'The connection to the host closed.');renderLobby()}}}
   catch(e){LB.err=e.message}LB.busy=false;renderLobby()}
 function lobbyMsg(m){if(m.t==='lobby'){if(m.err){LB.err=m.err;return renderLobby()}LB.info=m;if(LB.mode==='guest')renderLobby()}}
 

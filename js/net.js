@@ -35,9 +35,14 @@ class Peer{
       else if(s==='disconnected'){clearTimeout(this.dt);this.dt=setTimeout(()=>{if(pc.connectionState!=='connected')this.close()},10000)}}}
   attach(dc){this.dc=dc;dc.binaryType='arraybuffer';dc.bufferedAmountLowThreshold=1<<20;
     dc.onopen=()=>{this.open=true;this.wasOpen=true;this.onopen&&this.onopen()};dc.onclose=()=>this.close();dc.onmessage=e=>this.recv(e.data);if(dc.readyState==='open')dc.onopen()}
-  close(){if(this.closed)return;this.closed=true;this.open=false;try{this.dc&&this.dc.close()}catch(e){}try{this.pc.close()}catch(e){}this.onclose&&this.onclose()}
+  close(){if(this.closed)return;this.closed=true;this.open=false;if(this.lk){LOCAL.post({t:'bye',to:this.lk.peer,from:this.lk.me});LOCAL.peers.delete(this.lk.me)}
+    try{this.dc&&this.dc.close()}catch(e){}try{this.pc.close()}catch(e){}this.onclose&&this.onclose()}
+  // both ends are tabs of the same browser: talk over a BroadcastChannel instead of WebRTC (works whatever the network)
+  goLocal(me,peer){if(this.open||this.closed)return;this.lk={me,peer};LOCAL.peers.set(me,this);this.pc.onconnectionstatechange=null;
+    if(this.dc){this.dc.onclose=null;this.dc.onopen=null;try{this.dc.close()}catch(e){}}try{this.pc.close()}catch(e){}
+    this.open=true;this.wasOpen=true;this.onopen&&this.onopen()}
   // queue keeps frames in order even though compression is async
-  send(obj){if(this.closed)return;if(obj.t==='d'&&this.dc&&this.dc.bufferedAmount>8e6){this.needSnap=true;return}   // too far behind: skip deltas, resync with a snapshot
+  send(obj){if(this.closed)return;if(this.lk){if(this.open)LOCAL.post({t:'m',to:this.lk.peer,m:JSON.stringify(obj)});return}if(obj.t==='d'&&this.dc&&this.dc.bufferedAmount>8e6){this.needSnap=true;return}   // too far behind: skip deltas, resync with a snapshot
     this.q=this.q.then(()=>this.sendNow(obj)).catch(e=>console.error('send failed',e))}
   async sendNow(obj){if(!this.open||this.dc.readyState!=='open')return;let u=TE.encode(JSON.stringify(obj)),z=0;if(u.length>1024){u=await zip(u);z=1}
     const id=FRAME_ID++,n=Math.max(1,Math.ceil(u.length/FRAME));
@@ -54,9 +59,28 @@ class Peer{
 /* ---- handshake ---- */
 // Host: one invite per guest
 async function netOffer(){const pc=new RTCPeerConnection({iceServers:ICE_SERVERS}),p=new Peer(pc);p.attach(pc.createDataChannel('wo',{ordered:true}));
-  await pc.setLocalDescription(await pc.createOffer());await gathered(pc);p.code=await makeCode(pc.localDescription);return p}
+  await pc.setLocalDescription(await pc.createOffer());await gathered(pc);p.code=await makeCode(pc.localDescription);p.uf=ufrag(pc.localDescription.sdp);LOCAL.offers.set(p.uf,p);return p}
 async function netAcceptAnswer(p,code){const d=await readCode(code);if(d.type!=='answer')throw new Error('That is an invite code, not an answer code.');await p.pc.setRemoteDescription(d)}
 // Guest: answer the host's invite
 async function netAnswer(code){const d=await readCode(code);if(d.type!=='offer')throw new Error('That is an answer code. Paste the invite code the host sent you.');
   const pc=new RTCPeerConnection({iceServers:ICE_SERVERS}),p=new Peer(pc);pc.ondatachannel=e=>p.attach(e.channel);
-  await pc.setRemoteDescription(d);await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);p.code=await makeCode(pc.localDescription);return p}
+  await pc.setRemoteDescription(d);await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);p.code=await makeCode(pc.localDescription);
+  const me=ufrag(pc.localDescription.sdp);setTimeout(()=>LOCAL.hello(p,ufrag(d.sdp),me),0);return p}
+
+/* ---- same-browser shortcut ----
+   Two tabs of one browser can fail to reach each other over WebRTC (Safari hides local addresses unless the page has
+   camera/microphone permission, and many routers will not loop a connection back to the same house). When a guest
+   pastes an invite made in another tab of the same browser, the two tabs find each other by the offer's ICE ufrag on
+   a BroadcastChannel and connect at once; the host does not even need the answer code. Other players use WebRTC. */
+const ufrag=sdp=>(/a=ice-ufrag:(\S+)/.exec(sdp)||[])[1]||'';
+const LOCAL={offers:new Map(),peers:new Map(),bc:null,
+  chan(){if(!this.bc&&typeof BroadcastChannel!=='undefined'){this.bc=new BroadcastChannel('worldorder-local');this.bc.onmessage=e=>this.on(e.data)}return this.bc},
+  post(m){const c=this.chan();if(c)c.postMessage(m)},
+  hello(p,hostUf,me){if(!this.chan()||p.open||p.closed)return;this.peers.set(me,p);p.lkWant=hostUf;this.post({t:'hi',to:hostUf,from:me})},
+  on(m){if(!m||!m.to)return;
+    if(m.t==='hi'){const p=this.offers.get(m.to);if(!p||p.open||p.closed)return;this.offers.delete(m.to);p.goLocal(m.to,m.from);this.post({t:'ok',to:m.from,from:m.to});return}
+    const p=this.peers.get(m.to);if(!p)return;
+    if(m.t==='ok'){if(p.lkWant===m.from)p.goLocal(m.to,m.from)}
+    else if(m.t==='m'){if(p.lk&&p.open)try{p.onmsg&&p.onmsg(JSON.parse(m.m))}catch(e){console.error('message failed',e)}}
+    else if(m.t==='bye'){if(p.lk)p.close()}}};
+LOCAL.chan();
