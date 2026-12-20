@@ -17,7 +17,7 @@ function canRecruit(n,c,t){if(c.cp||underSiege(c))return c.cp?'City is being occ
 function recruit(n,c,t){const e=canRecruit(n,c,t);if(e)return e;if(t==='nuke'){n.money-=400;n.spent+=400;n.res.uranium-=10;n.res.electronics-=5;c.queue.push({k:'nuke',t,d:60,tot:60});return null}
   const U=UNITS[t],uc=uCost(n,t),ud=uDays(n,t);n.money-=uc;n.spent+=uc;n.manpower-=U.mp;for(const r in U.res)n.res[r]-=U.res[r];c.queue.push({k:'u',t,d:ud,tot:ud});return null}
 function queues(){for(const c of G.cities){const q=c.queue[0];if(!q||c.cp||(q.k!=='b'&&underSiege(c)))continue;if(--q.d>0)continue;c.queue.shift();const n=nat(c.owner);
-  if(q.k==='b'){c.b[q.t]++;if(isHuman(c.owner)){pushP(c.owner);try{feed(`${BLD[q.t].n} completed in ${esc(c.name)}.`,'good',null,3500)}finally{popP()}}}
+  if(q.k==='b'){c.b[q.t]++;if(isHuman(c.owner)){pushP(c.owner);try{feed(`${BLD[q.t].n} completed in ${esc(c.name)}.`,'good',null,3500);sfx('built')}finally{popP()}}}
   else if(q.k==='nuke')addMissile(n,c)
   else{const U=UNITS[q.t],sp=U.naval?seaPointNear(c.x,c.y,4):[c.x+rr(-1,1),c.y+rr(-1,1)];if(sp)spawnUnit(c.owner,q.t,U.B,sp[0],sp[1],{sea:!!U.naval});if(isHuman(c.owner)){pushP(c.owner);try{feed(`New ${U.n} (${fmtN(U.B)} ${U.lbl}) ready in ${esc(c.name)}.`,'good',null,2500)}finally{popP()}}}}}
 function dailyEconomy(){const NS=G.nations;
@@ -70,7 +70,7 @@ function dailyPeople(){
     const s=n.support;s[n.ideo]+=.02;if(n.stability<40){s.aut+=.02;s.com+=.015}
     n.mods=n.mods.filter(m=>--m.days>0)}}
 function dailyJust(){for(const n of G.nations){if(!n.alive)continue;for(const k in n.just){const j=n.just[k],t=+k;if(!nat(t).alive||friendly(n.id,t)||atWar(n.id,t)){delete n.just[k];continue}
-  if(!j.ready){if(++j.p>=j.need){j.ready=true;j.done=G.day;if(isHuman(n.id)){pushP(n.id);try{feed(`War justified against ${flag(nat(t),'sm')} ${esc(nat(t).name)}. You may now declare war.`,'good');sfx('alert')}finally{popP()}}}}else if(G.day-j.done>365)delete n.just[k]}}}
+  if(!j.ready){if(++j.p>=j.need){j.ready=true;j.done=G.day;if(isHuman(n.id)){pushP(n.id);try{feed(`War justified against ${flag(nat(t),'sm')} ${esc(nat(t).name)}. You may now declare war.`,'good');sfx('justify')}finally{popP()}}}}else if(G.day-j.done>365)delete n.just[k]}}}
 function weeklyOpinions(){const N=G.nations.length,cap=G.cap;for(let a=0;a<N;a++){if(!G.nations[a].alive)continue;for(let b=0;b<N;b++){if(a===b)continue;const i=a*cap+b;G.op[i]+=(G.ob[i]-G.op[i])*.04}}
   for(const w of G.wars)for(const x of w.att)for(const y of w.def){addOp(x,y,-3);addOp(y,x,-3)}
   for(const f of G.factions)if(f.alive)for(const x of f.members)for(const y of f.members)if(x!==y)addOp(x,y,1);

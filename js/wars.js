@@ -25,7 +25,7 @@ function declareWar(a,b,goal){
   rebuildWarSet();
   const txt=`${flag(A,'sm')} <b>${esc(A.name)}</b> declared war on ${flag(B,'sm')} <b>${esc(B.name)}</b> (${goal}).${w.att.length+w.def.length>2?` ${w.att.length+w.def.length} nations involved.`:''}`;
   // each human in the war gets the alert; everyone else gets it as world news
-  for(const h of humans())inCtx(h,()=>{if(inW(h)){feed(txt,'war',null,12000);sfx('war')}else news1(txt,[a,b],'war',6000)});
+  for(const h of humans())inCtx(h,()=>{if(inW(h)){feed(txt,'war',null,12000);sfx(h===b?'declared':w.def.includes(h)?'enemywar':'war')}else news1(txt,[a,b],'war',6000,op(h,a)<-30||atWar(h,a)?'enemywar':0)});
   // Calls to arms are important, so they bypass the proposal throttle
   for(const [h,side,txt2] of askPlayer)inCtx(h,()=>ask(txt2,()=>{if(G.wars.includes(w)&&!inW(G.player)){if(joinBlock(w,G.player,side))return feed(joinBlock(w,G.player,side)+'.','warn',null,3500);joinSide(w,G.player,side);sfx('war')}},()=>{const L=leaderOf(w,side);if(nat(L)?.allies.has(G.player))addOp(L,G.player,side==='def'?-12:-4)},'war'));
   return w;

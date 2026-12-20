@@ -47,6 +47,9 @@ up to date unless the owner asks.
   `isHuman(id)` / `toP(id,fn)` / `inCtx(id,fn)` / `humans()`, never a bare `id===G.player` check (G.player is only
   the nation whose context is currently active). New UI-only actions go in LOCAL_ACTS in mp.js.
 - Nukes: no radiation/fallout effect; use a destruction meter on cities. Missiles look like regular units with a nuke icon.
+- Sound effects for key events are the owner's recorded samples in `sounds/` (mapped in SAMPLES in js/audio.js:
+  building completed, war declared by/against/enemy, justification ready, event pop-up, faction joined, alerts,
+  news pop-up, world news, peace treaty). Clicks, battles and missiles stay synthesised; music stays procedural.
 - UI uses drawn SVG icons (no emoji) and square corners, except city dots.
 
 ## Notes

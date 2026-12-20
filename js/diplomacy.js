@@ -19,7 +19,7 @@ function breakAlliance(a,b){nat(a).allies.delete(b);nat(b).allies.delete(a);addO
 const FNAMES={dem:['Democratic Alliance','Free Nations Pact','Atlantic Accord'],com:['Red Pact','Socialist Bloc','Workers\' Union'],aut:['Axis of Order','Iron Pact','Eastern Coalition'],mon:['Crown League','Royal Concord'],the:['Holy Union','Covenant League']};
 function createFaction(a,name){const A=nat(a);if(A.faction>=0||A.overlord>=0)return;if(a===G.player&&G.factions.some(f=>f.alive&&f.name===(name||'').trim()))return feed('That name is taken.','warn',null,2500);let nm=(name||'').trim()||pick(FNAMES[A.ideo]);if(G.factions.some(f=>f.alive&&f.name===nm))nm+=' '+(G.factions.length+1);
   const f={id:G.factions.length,name:nm,leader:a,members:[a],alive:true,closed:false,born:G.day};G.factions.push(f);A.faction=f.id;
-  news(`${flag(A,'sm')} <b>${esc(A.name)}</b> founded the faction <b>${esc(nm)}</b>.`,[a],'good');for(const x of [...A.allies])inviteFaction(f.id,x)}
+  news(`${flag(A,'sm')} <b>${esc(A.name)}</b> founded the faction <b>${esc(nm)}</b>.`,[a],'good');toP(a,()=>sfx('faction'));for(const x of [...A.allies])inviteFaction(f.id,x)}
 function inviteFaction(fid,b){const f=G.factions[fid],B=nat(b);if(!f||!f.alive||B.faction>=0||B.overlord>=0||!B.alive||B.rebel)return;
   const ok=()=>facAddMember(f,b);
   if(isHuman(b)){pushP(b);try{if(!canAskPlayer(f.leader,'faction'))return;ask(`${flag(nat(f.leader),'sm')} You are invited to join the faction <b>${esc(f.name)}</b>.`,ok);return}finally{popP()}}
@@ -33,6 +33,7 @@ function leaveFaction(i,quiet){const n=nat(i);if(n.faction<0)return;const f=G.fa
 const facOf=i=>{const n=nat(i);return n.faction>=0?G.factions[n.faction]:null};
 function facAddMember(f,b){const B=nat(b);if(B.faction>=0||!f.alive)return;B.faction=f.id;f.members.push(b);
   news(`${flag(B,'sm')} <b>${esc(B.name)}</b> joined the faction <b>${esc(f.name)}</b>.`,[b,f.leader],'good',5000);
+  for(const h of humans())if(f.members.includes(h))inCtx(h,()=>sfx('faction'));
   for(const m of f.members)if(m!==b){addOp(m,b,10);addOp(b,m,10)}}
 // Strongest remaining member takes over
 function passLeadership(f,why){const m=f.members.filter(x=>nat(x).alive);if(!m.length)return disbandFaction(f,why);
@@ -197,4 +198,4 @@ function uprising(n){if(G.nations.length>=G.cap)return;const capP=(G.cities[n.ca
   rebuildWarSet();expelUnits();
   spawnUnit(r.id,'inf',Math.round(Math.max(1,n.divs*.1+1)*4)*2500,c.x,c.y);n.funder=null;G.bordersDirty=true;
   const txt=`Rebellion: <b>${esc(r.name)}</b> rose up against ${flag(n,'sm')} ${esc(n.name)} in ${esc(c.name)}.`;
-  if(isHuman(n.id)){pushP(n.id);try{feed(txt,'war',null,12000);sfx('war')}finally{popP()}}else news(txt,[n.id],'war',5000)}
+  if(isHuman(n.id)){pushP(n.id);try{feed(txt,'war',null,12000);sfx('declared')}finally{popP()}}else news(txt,[n.id],'war',5000)}
