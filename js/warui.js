@@ -42,10 +42,10 @@ function separatePeace(w,i){if(!w||!G.wars.includes(w))return;const s=sideOf(w,i
   else{who=n;const sc=warScore(w,s),lost=G.cities.filter(c=>c.core===i&&c.owner!==i).length/Math.max(1,G.cities.filter(c=>c.core===i).length);
     ok=sc<.05||n.warEx>25||lost>.2||op(i,me)>-15||(sc<.2&&rnd()<.35)}
   if(!ok){feed(`${flag(who,'sm')} <b>${esc(who.name)}</b> refused a separate peace.`,'warn',null,3500);return}
-  leaveWar(w,i,false);n.lastWarEnd=G.day;sfx('peace');
+  leaveWar(w,i,false);n.lastWarEnd=G.day;   // no peace sound: that is for the end of the whole war
   feed(i===me?`We signed a separate peace and left the ${esc(w.name)}.`:`${flag(n,'sm')} <b>${esc(n.name)}</b> signed a separate peace and left the war. The rest of the war goes on.`,'good',null,5000)}
 // Conceding: the enemy always takes a deal that gives them what they want
-function concede(w,type){const s=sideOf(w,G.player),os=s==='att'?'def':'att';closeModal();if(type==='white')nat(G.player).stability-=5;endWar(w,os,type,false,true);sfx('peace')}
+function concede(w,type){const s=sideOf(w,G.player),os=s==='att'?'def':'att';closeModal();if(type==='white')nat(G.player).stability-=5;endWar(w,os,type,false,true)}   // endWar plays the peace sound
 function warDialog(id){const w=G.wars.find(w=>w.id===id);if(!w)return;const s=sideOf(w,G.player);if(!s)return;const os=s==='att'?'def':'att',e=nat(enemyOf(w,s)),sc=warScore(w,s),f=warForce(w),lead=w.la===G.player||w.ld===G.player;
   const ours=warCities(w,s,os),theirs=warCities(w,os,s);
   const col=(side,title)=>`<div class="wcol"><div class="sec">${title}</div>${w[side].map(i=>{const n=nat(i);return`<div class="crow">${fb(n,true)}<small class="r" title="Casualties">${fmt((w.cas||{})[i]||0)} lost</small>${lead&&side===os&&i!==w.la&&i!==w.ld?btn('Separate peace','','sepeace',w.id,`data-v="${i}" data-tip="Offer ${esc(n.name)} a white peace so it leaves the war"`):''}</div>`}).join('')}<div class="mut" style="margin-top:4px">Total losses: <b>${fmt(sideCas(w,side))}</b></div></div>`;
