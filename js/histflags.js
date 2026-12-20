@@ -3,8 +3,8 @@
    Hand-drawn historical and alternate flags for many nations, chosen in the flag dialog (Politics tab) and flown by AI
    nations when they take the matching historical name or government. Drawn on a 60x40 grid (the canvas is 2x).
    Some historical flags carry symbols many people find offensive. They are marked s:1: while "Censor sensitive
-   symbols" is on (Settings, on by default) a censored version is drawn instead, and the AI never picks them. */
-let CENSOR=(()=>{try{return localStorage.getItem('wo_censor')!=='0'}catch(e){return true}})();
+   symbols" is on (Settings, off by default) a censored version is drawn instead. The AI never picks them either way. */
+let CENSOR=(()=>{try{return localStorage.getItem('wo_censor')==='1'}catch(e){return false}})();
 function setCensor(on){CENSOR=on;try{localStorage.setItem('wo_censor',on?'1':'0')}catch(e){}FGEN.clear();if(typeof BADGE!=='undefined')BADGE.clear();G.mapDirty=true}
 
 /* ---- drawing helpers (x: 2d context, 60x40 units) ---- */
