@@ -35,7 +35,9 @@ up to date unless the owner asks.
 - Research (js/tech.js): an original tech tree in RoN's spirit (not a copy of RoN's techs): four branches, four
   tiers, prerequisites, one project at a time plus a queue of 4. Effects go through tf(n,key). Missile Silos need the
   Nuclear Weapons Programme tech. The AI researches too.
-- Multiplayer (js/net.js, js/mp.js, js/lobby.js): serverless WebRTC, host-authoritative star, copy-paste codes.
+- Multiplayer (js/net.js, js/room.js, js/mp.js, js/lobby.js): WebRTC, host-authoritative star. Players join with a
+  room code (handshake via free public MQTT brokers, AES-encrypted, no account) or copy-paste invite codes; tabs of one
+  browser link over BroadcastChannel. No server of our own and no sign-up: keep it that way.
   The host runs the whole simulation; guests send commands and get state deltas. Humans are `G.hum`; any nation
   not in it is AI-run, and a guest who drops is handed to the AI. Code meant only for human players must use
   `isHuman(id)` / `toP(id,fn)` / `inCtx(id,fn)` / `humans()`, never a bare `id===G.player` check (G.player is only
