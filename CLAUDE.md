@@ -30,7 +30,8 @@ up to date unless the owner asks.
   (a forced peace is imposed). AI-to-AI deals never take the player's land without asking, except by forced peace.
 - Regime change war goal: no land is taken; the winner installs its ideology and the loser becomes its ally (money,
   resources, reparations and disarmament allowed). Cheaper justification and smaller opinion/stability costs.
-- Formable nations (js/formables.js): proclaimed by holding each required nation's original capital or having it as a
+- Formable nations (js/formables.js; historical empires, unions and alternate-history/proposed states, e.g. a US with
+  extra stars): proclaimed by holding each required nation's original capital or having it as a
   puppet; once per world; required lands become cores and required puppets are folded in. The AI forms them too.
 - Research (js/tech.js): an original tech tree in RoN's spirit (not a copy of RoN's techs): four branches, four
   tiers, prerequisites, one project at a time plus a queue of 4. Effects go through tf(n,key). Missile Silos need the
