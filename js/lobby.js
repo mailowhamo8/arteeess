@@ -22,7 +22,7 @@ function copyText(id){const el=document.getElementById(id);if(!el)return;if(navi
 const maxPlayers=()=>Math.max(2,G.nations.filter(n=>n.alive&&!n.rebel).length);
 
 /* ---- host: the players (MP.pl: id -> {pid,name,peer,nation,res}) ---- */
-MP.pl=new Map();MP.pid=0;MP.taken=new Map();
+MP.pl=new Map();MP.pid=0;MP.taken=new Map();MP.bans=new Set();
 const mpCount=()=>1+MP.pl.size+(RM.gs?RM.gs.size:0)+(LB.inv&&LB.inv.peer&&!LB.inv.peer.open?1:0);
 // nations held by humans or reserved before the start: nation -> player name
 function mpTaken(){if(MP.role==='guest')return MP.taken;const t=new Map();
@@ -30,7 +30,7 @@ function mpTaken(){if(MP.role==='guest')return MP.taken;const t=new Map();
   return t}
 const nationFree=(n,mine)=>{const x=nat(n);if(!x||!x.alive||x.rebel)return false;const by=mpTaken();return!by.has(n)||n===mine};
 function mpBecomeHost(){if(MP.role)return;MP.role='host';MP.me=G.player;if(G.started)MP.begun=true;if(G.started&&G.player>=0){G.hum.add(G.player);MP.names.set(G.player,LB.name||'Host')}mpStartTick()}
-function mpAddPlayer(peer,name){mpBecomeHost();const pl={pid:++MP.pid,name:String(name||'Player').slice(0,24),peer,nation:-1,res:-1};MP.pl.set(pl.pid,pl);
+function mpAddPlayer(peer,name,uid){mpBecomeHost();const pl={pid:++MP.pid,name:String(name||'Player').slice(0,24),uid:uid||'',peer,nation:-1,res:-1};MP.pl.set(pl.pid,pl);
   peer.onmsg=m=>mpPlMsg(pl,m);peer.onclose=()=>mpPlGone(pl);
   if(MP.begun){peer.send({t:'begin'});if(G.started)peer.send({t:'snap',s:hostSnap(),nation:-1});
     feed(`<b>${esc(pl.name)}</b> joined and is choosing a nation.`,'good',null,6000)}
@@ -66,11 +66,17 @@ function roomBox(){const live=RM.room?RM.room.live:0;return`<div style="backgrou
   <div class="mut" style="font-size:11px;margin-top:4px">Friends click <b>Join multiplayer</b> and type this code${G.started?' (they can join at any time)':''}. ${!RM.room?'Opening…':live?`Room open (${live} of ${BROKERS.length} relays reachable).`:'Reaching the relays… if this stays, use an invite code below.'}</div></div>`}
 function renderHostLobby(){const st=G.started,inv=LB.inv;
   const rows=[`<div class="card"><div class="t"><b>${esc(LB.name||'You')}</b><small>host${st&&G.player>=0?' — '+esc(nat(G.player).name):''}</small></div></div>`,
-    ...[...MP.pl.values()].map(p=>`<div class="card"><div class="t"><b>${esc(p.name)}</b><small>${p.nation>=0?esc(nat(p.nation).name):p.res>=0?'picked '+esc(nat(p.res).name):MP.begun?'choosing a nation':'connected'}</small></div>${btn(st?'Kick':'Remove','','mpkick',p.pid)}</div>`),
+    ...[...MP.pl.values()].map(p=>`<div class="card"><div class="t"><b>${esc(p.name)}</b><small>${p.nation>=0?esc(nat(p.nation).name):p.res>=0?'picked '+esc(nat(p.res).name):MP.begun?'choosing a nation':'connected'}</small></div>${btn(st?'Kick':'Remove','','mpkick',p.pid)}${p.uid?btn('Ban','','mpban',p.pid,'data-tip="Remove them and refuse them if they try to rejoin this game"'):''}</div>`),
+    ...[...RM.wait].map(([gid,w])=>`<div class="card"><div class="t"><b>${esc(w.name)}</b><small class="y">wants to join</small></div>${btn('Let in','primary','mpok',0,`data-g="${gid}"`)}${btn('Decline','','mpno',0,`data-g="${gid}"`)}</div>`),
     ...[...(RM.gs||new Map()).values()].map(e=>`<div class="card"><div class="t"><b>${esc(e.name||'Player')}</b><small class="mut">connecting…</small></div></div>`)].join('');
   modal(`<div class="ph"><div><h2>${st?'Multiplayer players':'Host a multiplayer game'}</h2><div class="sub">${st?'Friends join this running game with the room code; the AI hands them a nation':'Every nation without a human player is run by the AI, as in single-player'}</div></div><button class="x" data-act="mpclose">X</button></div><div class="pb">${PRIVACY}${roomBox()}
     <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><b>Your name</b><input id="mpname" placeholder="Host" value="${esc(LB.name)}" oninput="LB.name=this.value" onchange="lobbyBroadcast();if(MP.me>=0&&G.started){MP.names.set(G.player,this.value||'Host');MP.dirty=true}" style="flex:1">
       <b>Max players</b><input id="mpmax" type="number" min="2" max="${maxPlayers()}" value="${LB.max}" onchange="LB.max=Math.max(2,Math.min(${maxPlayers()},+this.value||2));lobbyBroadcast();renderLobby()" style="width:64px"></div>
+    <div style="background:#1a1a1a;padding:8px 10px;margin-bottom:6px">
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${PUB.on?'checked':''} onchange="pubSet(this.checked);renderLobby()"><b>List publicly</b><span class="mut" style="font-size:11px">anyone can find and join this game from the Join screen</span></label>
+      ${PUB.on?`<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span>Game name</span><input id="mppubname" maxlength="40" placeholder="${esc((LB.name||'Host')+"'s game")}" value="${esc(LB.pubName||'')}" oninput="LB.pubName=this.value" style="flex:1"></div>
+        <div class="y" style="font-size:11px;margin-top:4px">Strangers who join will be able to see your public IP address, as with any player.</div>`:''}
+      <label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" ${LB.approve?'checked':''} onchange="LB.approve=this.checked;renderLobby()"><b>Ask me before players join</b></label></div>
     <div class="sec">Players (${1+MP.pl.size} of ${LB.max})</div>${rows}
     <details style="margin-top:8px"${inv&&inv.code?' open':''}><summary class="mut" style="cursor:pointer">Or invite with a code instead (if room codes do not work for a friend)</summary><div style="margin-top:6px">
       ${!inv||!inv.code?btn(inv&&inv.busy?'Generating…':'Generate invite code','','mpinv',0)
@@ -92,7 +98,7 @@ function lobbyStart(){if(MP.begun)return;MP.begun=true;LB.mode=null;closeModal()
   feed('Pick your nation. The game begins when you do; your friends pick theirs on the same screen.','good',null,8000)}
 
 /* ---- guest ---- */
-function joinLobby(){LB.mode='guest';LB.offer='';LB.answer='';LB.status='';LB.info=null;LB.err='';LB.busy=false;renderLobby();setTimeout(()=>{const e=document.getElementById('mproom');e&&e.focus()},50)}
+function joinLobby(){pubWatch();LB.mode='guest';LB.offer='';LB.answer='';LB.status='';LB.info=null;LB.err='';LB.busy=false;renderLobby();setTimeout(()=>{const e=document.getElementById('mproom');e&&e.focus()},50)}
 function renderGuestLobby(){const I=LB.info,con=MP.host&&MP.host.open;
   const players=I?`<div class="sec">Players (${1+I.players.length} of ${I.max})</div><div class="card"><b>${esc(I.host)}</b>&nbsp;<span class="mut">(host)</span></div>`+I.players.map(n=>`<div class="card"><b>${esc(n)}</b></div>`).join(''):'';
   modal(`<div class="ph"><div><h2>Join a multiplayer game</h2><div class="sub">You play your nation exactly as in single-player; the host runs the world</div></div><button class="x" data-act="mpclose">X</button></div><div class="pb">${PRIVACY}
@@ -100,6 +106,7 @@ function renderGuestLobby(){const I=LB.info,con=MP.host&&MP.host.open;
     ${con?`<div class="g">Connected to the host.</div>${players}<p class="mut">Waiting for the host to start. Then everyone picks a nation on the start screen.</p>`
     :`<small class="mut">Type the room code the host sent you:</small><div style="display:flex;gap:6px;margin:4px 0"><input id="mproom" value="${esc(LB.room||'')}" placeholder="ABC-123" maxlength="8" autocomplete="off" spellcheck="false" oninput="LB.room=this.value" onkeydown="if(event.key==='Enter')act('mproom',{})" style="flex:1;font:20px monospace;letter-spacing:3px;text-transform:uppercase">${btn(RM.guest?'Joining…':'Join','primary','mproom',0)}</div>
       ${LB.status&&!LB.answer?`<p class="mut">${esc(LB.status)}</p>`:''}
+      <div class="sec" style="margin-top:10px">Public games</div><div id="publist">${pubListHTML()}</div>
       <details style="margin-top:10px"${LB.offer?' open':''}><summary class="mut" style="cursor:pointer">Or use an invite code instead</summary><div style="margin-top:6px"><small class="mut">1. Paste the invite code from the host:</small>${codeBox('mpoffer',LB.offer,false,'Invite code…').replace('<textarea','<textarea oninput="LB.offer=this.value"')}${btn(LB.busy?'Working…':'Create answer code','primary','mpans',0)}
       ${LB.answer?`<div style="margin-top:8px"><small class="mut">2. Send this answer code back to the host:</small>${codeBox('mpanswer',LB.answer,true)}${btn('Copy answer','','mpcopy',0,'data-v="mpanswer"')}<p class="mut">${esc(LB.status||'Waiting for the host to connect…')}</p></div>`:''}</div></details>`}
     ${LB.err?`<div class="r" style="margin-top:6px">${esc(LB.err)}</div>`:''}</div>`)}
@@ -107,7 +114,7 @@ async function guestAnswer(){if(LB.busy)return;LB.busy=true;LB.err='';renderLobb
   try{const p=await netAnswer(LB.offer);LB.answer=p.code;guestPeer(p)}
   catch(e){LB.err=e.message}LB.busy=false;renderLobby()}
 function guestPeer(p){MP.host=p;
-  p.onopen=()=>{MP.role='guest';p.send({t:'name',name:LB.name||'Player'});LB.status='';if(LB.mode)renderLobby()};
+  p.onopen=()=>{pubUnwatch();MP.role='guest';p.send({t:'name',name:LB.name||'Player'});LB.status='';if(LB.mode)renderLobby()};
   p.onmsg=guestMsg;p.onclose=()=>{if(G.started&&MP.role==='guest')return hostLost();
     const was=MP.role==='guest';MP.role=null;MP.host=null;MP.taken=new Map();LB.answer='';LB.info=null;
     if(LB.mode==='guest'){LB.err=LB.err||(!p.wasOpen?'Could not connect to the host. Ask them for a new invite (each one works once).':'The connection to the host closed.');renderLobby()}
@@ -155,9 +162,13 @@ function lobbyAct(a,d){const i=+d.id;
   if(a==='mpclose'){
     if(PK.open){PK.open=false;return closeModal()}
     if(LB.mode==='host'&&!G.started&&!MP.begun){for(const p of MP.pl.values())p.peer.close();MP.pl.clear();if(LB.inv&&LB.inv.peer)LB.inv.peer.close();LB.inv=null;roomHostClose();MP.role=null}
+    if(LB.mode==='guest')pubUnwatch();
     if(LB.mode==='guest'&&!G.started){roomGuestStop();LB.busy=false;if(MP.host){MP.host.onclose=null;MP.host.close();MP.host=null;MP.role=null}}
     LB.mode=null;closeModal();return}
   if(a==='mpkick'){const p=MP.pl.get(i);if(p)p.peer.close();return}
+  if(a==='mpban'){const p=MP.pl.get(i);if(p){if(p.uid)MP.bans.add(p.uid);feed(`<b>${esc(p.name)}</b> is banned from this game.`,'warn',null,5000);p.peer.close()}return}
+  if(a==='mpok'||a==='mpno')return joinDecide(d.g,a==='mpok');
+  if(a==='mppub'){const g=PUB.games.get(d.id);if(!g||RM.guest||(MP.host&&!MP.host.closed))return;LB.room=g.code;return roomJoin(g.code)}
   if(a==='mpinv')return lobbyInvite();
   if(a==='mpconn')return lobbyConnect();
   if(a==='mpcopy')return copyText(d.v);

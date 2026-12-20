@@ -10,6 +10,8 @@ const BROKERS=(typeof window!=='undefined'&&window.WO_BROKERS)||['wss://broker.e
 const ROOM_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function newRoomCode(){const r=crypto.getRandomValues(new Uint8Array(6));let s='';for(let i=0;i<6;i++){s+=ROOM_ABC[r[i]%ROOM_ABC.length];if(i===2)s+='-'}return s}
 const roomNorm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+// a random id kept in this browser, so a host can ban a player even if they rejoin under another name
+const MY_UID=(()=>{try{let u=localStorage.getItem('wo-uid');if(!u){u=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('wo-uid',u)}return u}catch(e){return'x'+Math.random().toString(36).slice(2)}})();
 const rid=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
 
 /* ---- minimal MQTT 3.1.1 client over WebSocket (QoS 0 only: connect, subscribe, publish, ping) ---- */
@@ -51,18 +53,24 @@ class Room{
   close(){for(const c of this.cl)c.close();this.cl=[]}}
 
 /* ---- host side: open the room while a lobby or invite dialog is up ---- */
-const RM={code:'',room:null,gs:new Map(),guest:null};   // gs: guests connecting through the room (id -> {name,peer,code})
+const RM={code:'',room:null,gs:new Map(),guest:null,wait:new Map(),ok:new Set(),no:new Set()};   // wait/ok/no: join requests when the host approves players   // gs: guests connecting through the room (id -> {name,peer,code})
 async function roomHostOpen(){if(RM.room)return;if(!RM.code)RM.code=newRoomCode();const r=new Room(RM.code,roomHostMsg);RM.room=r;r.onstate=()=>mpRefresh();
   r.sub('/h');await r.open();mpRefresh()}
-function roomHostClose(){if(RM.room){RM.room.close();RM.room=null;for(const e of RM.gs.values())e.peer&&e.peer.close();RM.gs.clear()}}
+function roomHostClose(){pubStop();RM.wait.clear();if(RM.room){RM.room.close();RM.room=null;for(const e of RM.gs.values())e.peer&&e.peer.close();RM.gs.clear()}}
 async function roomHostMsg(m){const r=RM.room;if(!r||MP.role!=='host'||typeof m.gid!=='string')return;const gid=m.gid.slice(0,32),to='/g/'+gid;
   if(m.t==='hello'){const e=RM.gs.get(gid);
     if(e){if(e.code&&!e.peer.open)r.send(to,{t:'offer',code:e.code});return}   // the guest has not got the offer yet: resend it
+    const uid=String(m.uid||'').slice(0,32),nm=String(m.name||'').slice(0,24)||'Player';
+    if(uid&&MP.bans.has(uid))return r.send(to,{t:'err',msg:'The host has banned you from this game.'});
+    if(RM.no.has(gid))return r.send(to,{t:'err',msg:'The host declined your request to join.'});
     if(mpCount()>=LB.max)return r.send(to,{t:'err',msg:`This game is full (${LB.max} players). Ask the host to raise the limit.`});
-    const en={name:String(m.name||'').slice(0,24)||'Player',peer:null,code:''};RM.gs.set(gid,en);mpRefresh();
+    if(LB.approve&&!RM.ok.has(gid)){if(!RM.wait.has(gid)){RM.wait.set(gid,{name:nm,uid,t:Date.now()});mpRefresh();
+        if(G.started)ask(`<b>${esc(nm)}</b> wants to join your multiplayer game.`,()=>joinDecide(gid,true),()=>joinDecide(gid,false))}
+      return r.send(to,{t:'wait'})}
+    RM.ok.delete(gid);const en={name:nm,uid,peer:null,code:''};RM.gs.set(gid,en);mpRefresh();
     let p;try{p=await netOffer()}catch(err){RM.gs.delete(gid);mpRefresh();return r.send(to,{t:'err',msg:'The host could not create a connection. Try again.'})}
     en.peer=p;en.code=p.code;
-    p.onopen=()=>{RM.gs.delete(gid);mpAddPlayer(p,en.name)};
+    p.onopen=()=>{RM.gs.delete(gid);mpAddPlayer(p,en.name,en.uid)};
     p.onclose=()=>{if(RM.gs.get(gid)===en){RM.gs.delete(gid);mpRefresh()}};
     setTimeout(()=>{if(!p.open&&!p.closed)p.close()},45000);   // never connected: free the place
     r.send(to,{t:'offer',code:p.code})}
@@ -72,11 +80,12 @@ async function roomHostMsg(m){const r=RM.room;if(!r||MP.role!=='host'||typeof m.
 async function roomJoin(code){if(roomNorm(code).length!==6){LB.err='A room code has 6 letters and numbers, like K7Q-M3H.';return renderLobby()}
   roomGuestStop();LB.err='';const gid=rid(),r=new Room(code,m=>roomGuestMsg(m)),g={gid,r,got:false,t0:Date.now()};RM.guest=g;
   r.sub('/g/'+gid);LB.status='Looking for the host…';LB.busy=true;renderLobby();await r.open();
-  const hello=()=>{if(RM.guest!==g||g.got)return;if(Date.now()-g.t0>25000){const live=r.live;roomGuestStop();LB.busy=false;LB.status='';
+  const hello=()=>{if(RM.guest!==g||g.got)return;if(Date.now()-g.t0>(g.wait?180000:25000)){const live=r.live;roomGuestStop();LB.busy=false;LB.status='';
       LB.err=live?'No host answered with that code. Check it, and that the host has the multiplayer lobby open.':'Could not reach any room service from this network. Use an invite code instead (below).';return renderLobby()}
-    r.send('/h',{t:'hello',gid,name:LB.name||'Player'});g.ht=setTimeout(hello,2000)};
+    r.send('/h',{t:'hello',gid,name:LB.name||'Player',uid:MY_UID});g.ht=setTimeout(hello,2000)};
   hello()}
 async function roomGuestMsg(m){const g=RM.guest;if(!g)return;
+  if(m.t==='wait'){if(!g.wait){g.wait=true;LB.status='Waiting for the host to let you in…';renderLobby()}return}
   if(m.t==='err'){roomGuestStop();LB.busy=false;LB.status='';LB.err=String(m.msg||'The host refused.');return renderLobby()}
   if(m.t==='offer'&&!g.got){g.got=true;clearTimeout(g.ht);LB.status='Connecting to the host…';renderLobby();
     try{const p=await netAnswer(m.code);guestPeer(p);g.r.send('/h',{t:'answer',gid:g.gid,code:p.code});
@@ -84,3 +93,33 @@ async function roomGuestMsg(m){const g=RM.guest;if(!g)return;
       const done=()=>{if(RM.guest===g)roomGuestStop()};const po=p.onopen;p.onopen=()=>{po&&po();setTimeout(done,1000)};setTimeout(()=>{if(!p.open){done();if(!p.closed)p.close()}},30000)}
     catch(e){roomGuestStop();LB.err=e.message}LB.busy=false;renderLobby()}}
 function roomGuestStop(){const g=RM.guest;if(!g)return;clearTimeout(g.ht);g.r.close();RM.guest=null}
+
+// the host answers a join request (approval mode); the guest is let in on its next hello, which comes every 2 s
+function joinDecide(gid,yes){const w=RM.wait.get(gid);if(!w)return;RM.wait.delete(gid);if(yes)RM.ok.add(gid);else RM.no.add(gid);mpRefresh()}
+
+/* ---- public games: hosts who tick "List publicly" announce their room every 5 s on one shared, unencrypted topic;
+   the Join screen lists what it hears. Anyone can post there, so entries are only ever names, numbers and a room code,
+   shown escaped; joining still goes through the normal room handshake and the host's own checks. ---- */
+const PUB_TOPIC='worldorder/v1/public';
+const PUB={on:false,t:null,id:rid(),watch:null,wt:null,games:new Map()};
+function pubPayload(m){return TE.encode(JSON.stringify(m))}
+function pubSend(){if(!PUB.on||MP.role!=='host'||!RM.room||!RM.code)return;
+  const m={v:1,id:PUB.id,name:String(LB.pubName||((LB.name||'Host')+"'s game")).slice(0,40),host:String(LB.name||'Host').slice(0,24),n:1+MP.pl.size,max:LB.max,st:!!G.started,day:G.started?G.day:0,code:RM.code,ap:!!LB.approve};
+  for(const c of RM.room.cl)c.pub(PUB_TOPIC,pubPayload(m))}
+function pubSet(on){PUB.on=!!on;if(PUB.on){if(!PUB.t)PUB.t=setInterval(pubSend,5000);pubSend()}else pubStop()}
+function pubStop(){if(PUB.t){clearInterval(PUB.t);PUB.t=null}if(RM.room)for(const c of RM.room.cl)c.pub(PUB_TOPIC,pubPayload({v:1,id:PUB.id,gone:true}))}
+function pubWatch(){if(PUB.watch)return;PUB.games.clear();
+  PUB.watch=BROKERS.map(u=>{const c=new Mqtt(u,(t,p)=>pubRecv(p),()=>renderPubList());c.sub(PUB_TOPIC);return c});
+  PUB.wt=setInterval(()=>{const now=Date.now();for(const [k,g] of PUB.games)if(now-g.seen>16000)PUB.games.delete(k);renderPubList()},3000)}
+function pubUnwatch(){if(!PUB.watch)return;for(const c of PUB.watch)c.close();PUB.watch=null;clearInterval(PUB.wt);PUB.games.clear()}
+function pubRecv(p){let m;try{m=JSON.parse(TD8.decode(p))}catch(e){return}
+  if(!m||m.v!==1||typeof m.id!=='string'||m.id.length>40)return;
+  if(m.gone){PUB.games.delete(m.id);return renderPubList()}
+  const code=roomNorm(m.code);if(code.length!==6||!(m.n>=1)||!(m.max>=2))return;
+  if(!PUB.games.has(m.id)&&PUB.games.size>=60)return;
+  PUB.games.set(m.id,{id:m.id,name:String(m.name||'Game').slice(0,40),host:String(m.host||'').slice(0,24),n:Math.min(999,m.n|0),max:Math.min(999,m.max|0),st:!!m.st,day:m.day|0,code,ap:!!m.ap,seen:Date.now()});renderPubList()}
+function pubListHTML(){const live=PUB.watch?PUB.watch.filter(c=>c.ok).length:0;
+  const gs=[...PUB.games.values()].sort((a,b)=>(a.st-b.st)||(b.n-a.n));
+  if(!gs.length)return`<div class="mut" style="font-size:11px;padding:6px 0">${live?'No public games right now. Host one and tick “List publicly”.':'Looking for public games…'}</div>`;
+  return gs.map(g=>{const full=g.n>=g.max;return`<div class="card"><div class="t"><b>${esc(g.name)}</b><small>${g.n} / ${g.max} players · ${g.st?'in progress, '+esc(dateStr(g.day)):'in the lobby'}${g.ap?' · host approves players':''}</small></div>${full?'<span class="mut">Full</span>':btn('Join','primary','mppub',g.id)}</div>`}).join('')}
+function renderPubList(){const el=document.getElementById('publist');if(el)el.innerHTML=pubListHTML()}

@@ -42,6 +42,8 @@ up to date unless the owner asks.
   begins when the host picks. Players (MP.pl) are separate from nations: anyone can switch nation mid-game
   (Settings > Switch nation, also in single-player); a nation nobody leads is run by the AI. Friends can join a running
   game with the room code. The privacy notice is a one-line summary with expandable details.
+  Public games: hosts can tick "List publicly" (announced every 5 s on an unencrypted shared MQTT topic, listed in
+  the Join screen; treat every listing as untrusted text). Hosts can ban (per-browser id) and require approval to join.
   The host runs the whole simulation; guests send commands and get state deltas. Humans are `G.hum`; any nation
   not in it is AI-run, and a guest who drops is handed to the AI. Code meant only for human players must use
   `isHuman(id)` / `toP(id,fn)` / `inCtx(id,fn)` / `humans()`, never a bare `id===G.player` check (G.player is only
